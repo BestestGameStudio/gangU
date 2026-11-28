@@ -57,4 +57,18 @@ func run():
   var other := Enemy.new(); other.definition = victim.definition; area.add_child(other); other.set_physics_process(false)
   progress._on_seismic_detected(base, other)
  check(progress.qualification_count(row) == 10, "ten distinct enemies qualify tier")
+ caster.assign_slot(0, signature); caster._cast_spell(signature)
+ player.hp = 0; caster._process(0.0)
+ check(not caster.seismic_active(signature), "death resets toggle")
+ player.hp = player.max_hp
+ caster._cast_spell(signature)
+ var loader := AreaLoader.new(); area.add_child(loader); loader.player = player; loader.main_host = area
+ loader._swap(Node2D.new())
+ check(not caster.seismic_active(signature), "area swap resets toggle")
+ var spec_row := progress.next_upgrade(passive)
+ progress._on_seismic_detected(passive, victim)
+ check(progress.qualification_count(spec_row) == 1, "next tier has its own detection count")
+ var saved := progress.capture_run_state(); progress.restore_run_state(saved)
+ progress._on_seismic_detected(passive, victim)
+ check(progress.qualification_count(spec_row) == 1, "carry preserves same-enemy dedup")
  area.queue_free(); await process_frame; quit(1 if failures else 0)

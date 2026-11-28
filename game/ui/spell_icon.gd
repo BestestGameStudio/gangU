@@ -35,7 +35,14 @@ var _placeholder: Panel
 var _art: TextureRect
 var _wipe: ColorRect
 var _chevron: TextureRect
-var _passive_active := false
+class ActiveBadge extends Control:
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		draw_style_box(UiStyle.icon_placeholder(), Rect2(Vector2.ZERO, Vector2(23, 16)))
+		draw_string_outline(font, Vector2(2, 12), "ON", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
+		draw_string(font, Vector2(2, 12), "ON", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+
+var _active_badge: ActiveBadge
 var _rank: SpellRankBorder
 var _upgrade_overlay: bool
 var _chevron_time := 0.0
@@ -84,6 +91,11 @@ func _init(side: float = UiStyle.ICON_SIZE, upgrade_overlay: bool = false) -> vo
 	_chevron.position.x = (side - chevron_side) * 0.5
 	_chevron.visible = false
 	add_child(_chevron)
+	_active_badge = ActiveBadge.new()
+	_active_badge.position = Vector2(2, side - 17)
+	_active_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_active_badge.hide()
+	add_child(_active_badge)
 	_rank = SpellRankBorder.new()
 	add_child(_rank)
 
@@ -152,12 +164,4 @@ func _base_texture(spell: Spell) -> Texture2D:
 	return NO_ICON_TEXTURE
 
 func set_passive_active(active: bool) -> void:
-	if _passive_active == active: return
-	_passive_active = active
-	queue_redraw()
-
-func _draw() -> void:
-	if _passive_active:
-		var font := ThemeDB.fallback_font
-		draw_string_outline(font, Vector2(3, size.y - 3), "ON", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
-		draw_string(font, Vector2(3, size.y - 3), "ON", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	_active_badge.visible = active
