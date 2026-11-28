@@ -3,7 +3,7 @@ extends RefCounted
 ## One damage modifier source. AMP and REDUCTION use `amount` as a fraction
 ## (+0.2 = +20%); CRIT uses `chance` (0..1) and `multiplier`.
 
-enum Stage { AMP, CRIT, REDUCTION }
+enum Stage { AMP, CRIT, REDUCTION, INCOMING_CRIT }
 
 var stage: Stage
 var amount: float = 0.0
@@ -27,4 +27,11 @@ static func reduction(p_amount: float) -> DamageModifier:
 	var m := DamageModifier.new()
 	m.stage = Stage.REDUCTION
 	m.amount = p_amount
+	return m
+
+## Chance only: receiver vulnerability never changes the attacker's multiplier.
+static func incoming_crit(p_chance: float) -> DamageModifier:
+	var m := DamageModifier.new()
+	m.stage = Stage.INCOMING_CRIT
+	m.chance = p_chance
 	return m
