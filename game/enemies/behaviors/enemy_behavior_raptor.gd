@@ -7,7 +7,7 @@ enum State { ORBIT, CHARGE, ROAR, BRAWL }
 
 # Placeholder combat tuning.
 const FAST_PROJECTILE_SPEED := 650.0
-const CHARGE_RUNOUT := 100.0
+const CHARGE_RUNOUT := 300.0
 const COUNTER_START := 0.10
 const COUNTER_END := 0.80
 const COUNTER_INVULNERABILITY := 0.18
