@@ -14,6 +14,8 @@ func run():
  var base := load("res://data/spells/seismic_sense.tres") as Spell
  var passive := load("res://data/spells/seismic_sense_aura.tres") as Spell
  var signature := load("res://data/spells/seismic_sense_signature.tres") as Spell
+ check(SpellDescription.for_spell(base).contains("4.2s") and not SpellDescription.for_spell(base).contains("5s from"), "base description uses shared reveal expiry")
+ check(SpellDescription.for_spell(passive).contains("over 2.0s") and SpellDescription.for_spell(passive).contains("Detection grows"), "passive description explains startup growth")
  for s in [base, passive, signature]: caster.unlock_spell(s)
  for i in SpellCaster.SLOT_COUNT: caster.clear_slot(i)
  caster.assign_slot(0, passive)
