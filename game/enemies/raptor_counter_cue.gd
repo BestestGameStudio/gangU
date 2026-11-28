@@ -1,8 +1,7 @@
 extends Node2D
 
-const RADIUS := 13.0
+const OUTLINE_SHADER := preload("res://game/enemies/raptor_counter_outline.gdshader")
 const CONFIRM_TIME := 0.42
-const TRACK := Color("#191b24")
 const APPROACH := Color("#ffb451")
 const WINDOW := Color("#69edff")
 const SUCCESS := Color("#41f342")
@@ -10,11 +9,16 @@ const SUCCESS := Color("#41f342")
 var _progress := -1.0
 var _window_left := 0.0
 var _confirm_left := 0.0
+var _outline := ShaderMaterial.new()
+
+@onready var _sprite := $"../Sprite" as AnimatedSprite2D
 
 func _ready() -> void:
-	var unshaded := CanvasItemMaterial.new()
-	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = unshaded
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_outline.shader = OUTLINE_SHADER
+	material = _outline
+	_sprite.frame_changed.connect(queue_redraw)
+	_sprite.animation_changed.connect(queue_redraw)
 	set_process(false)
 
 func set_charge_progress(progress: float) -> void:
@@ -42,22 +46,22 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	var color: Color
 	if _confirm_left > 0.0:
-		var alpha := minf(1.0, _confirm_left * 7.0)
-		var expansion := (1.0 - _confirm_left / CONFIRM_TIME) * 16.0
-		draw_circle(Vector2.ZERO, RADIUS + 2.0, Color(TRACK, alpha), true, -1.0, true)
-		draw_arc(Vector2.ZERO, RADIUS + expansion, 0.0, TAU, 32, Color(SUCCESS, alpha), 2.5, true)
-		draw_polyline(PackedVector2Array([Vector2(-6, 0), Vector2(-2, 5), Vector2(7, -5)]), Color(SUCCESS, alpha), 3.0, true)
+		color = Color(SUCCESS, minf(1.0, _confirm_left * 7.0))
 	elif _window_left > 0.0:
-		draw_circle(Vector2.ZERO, RADIUS + 3.0, TRACK, true, -1.0, true)
-		var sweep := maxf(0.15, TAU * _window_left)
-		draw_arc(Vector2.ZERO, RADIUS, -PI / 2.0, sweep - PI / 2.0, 32, WINDOW, 3.0, true)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -7), Vector2(6, 0), Vector2(0, 7), Vector2(-6, 0)]), WINDOW)
-		var pulse := clampf((_window_left - 0.65) / 0.35, 0.0, 1.0)
-		if pulse > 0.0:
-			draw_arc(Vector2.ZERO, RADIUS + 4.0 + (1.0 - pulse) * 10.0,
-				0.0, TAU, 32, Color(WINDOW, pulse), 2.0, true)
+		color = Color(WINDOW, lerpf(0.72, 1.0, _window_left))
 	elif _progress >= 0.0:
-		draw_circle(Vector2.ZERO, RADIUS + 3.0, TRACK, true, -1.0, true)
-		var sweep := lerpf(0.7, TAU, _progress)
-		draw_arc(Vector2.ZERO, RADIUS, -PI / 2.0, sweep - PI / 2.0, 32, APPROACH, 3.0, true)
+		color = Color(APPROACH, lerpf(0.5, 0.9, _progress))
+	else:
+		return
+
+	var frame := _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame) as AtlasTexture
+	var atlas_size := frame.atlas.get_size()
+	# Limit samples to the current atlas cell, including on diagonal edges.
+	var first := (frame.region.position + Vector2(0.5, 0.5)) / atlas_size
+	var last := (frame.region.end - Vector2(0.5, 0.5)) / atlas_size
+	_outline.set_shader_parameter(&"frame_uv_bounds", Vector4(first.x, first.y, last.x, last.y))
+	_outline.set_shader_parameter(&"outline_color", color)
+	draw_set_transform_matrix(_sprite.transform)
+	draw_texture(frame, _sprite.offset - frame.get_size() / 2.0)

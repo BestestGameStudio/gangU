@@ -13,7 +13,7 @@ sidestep_speed = 620.0
 
 [resource]
 script = ExtResource("definition")
-max_hp = 340
+max_hp = 500
 weight = 5.0
 speed = 430.0
 contact_damage = 18
