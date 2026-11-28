@@ -2,8 +2,8 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform vec2 vision_origin;
-uniform float clear_radius = 120.0;
-uniform float sight_radius = 200.0;
+uniform float clear_radius = 110.0;
+uniform float sight_radius = 250.0;
 
 varying vec2 local_position;
 
