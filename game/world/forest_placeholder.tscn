@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 [ext_resource type="Script" path="res://game/world/forest_placeholder.gd" id="floor"]
 [ext_resource type="Script" path="res://game/world/forest_passage.gd" id="passage"]
 [ext_resource type="Script" path="res://game/world/terrain/terrain_map.gd" id="terrain"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://game/world/spawn_entry.gd" id="spawn_entry"]
 [ext_resource type="PackedScene" path="res://game/enemies/bosses/raptor_boss.tscn" id="boss"]
 [ext_resource type="PackedScene" path="res://game/enemies/enemy_raptor.tscn" id="raptor"]
+[ext_resource type="Script" path="res://game/world/forest_darkness.gd" id="darkness"]
+[ext_resource type="Shader" path="res://game/world/forest_darkness.gdshader" id="darkness_shader"]
 
 [sub_resource type="Resource" id="boss_entry"]
 script = ExtResource("spawn_entry")
@@ -35,6 +37,10 @@ border_color = Color(0.47, 0.36, 0.24, 1)
 [sub_resource type="StyleBoxFlat" id="bar_fill"]
 bg_color = Color(0.81, 0.42, 0.21, 1)
 
+[sub_resource type="ShaderMaterial" id="forest_darkness"]
+resource_local_to_scene = true
+shader = ExtResource("darkness_shader")
+
 [node name="ForestPlaceholder" type="Node2D"]
 [node name="Terrain" type="Node2D" parent="."]
 visible = false
@@ -46,6 +52,11 @@ script = ExtResource("floor")
 z_index = -80
 [node name="PermanentNight" type="CanvasModulate" parent="."]
 color = Color(0.30, 0.33, 0.55, 1)
+[node name="Darkness" type="Node2D" parent="."]
+z_index = 4096
+material = SubResource("forest_darkness")
+script = ExtResource("darkness")
+player_path = NodePath("../../Player")
 [node name="PlayerSpawn" type="Marker2D" parent="."]
 position = Vector2(0, 96)
 [node name="Return" type="Area2D" parent="."]
