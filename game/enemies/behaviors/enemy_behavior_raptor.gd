@@ -8,10 +8,13 @@ enum State { ORBIT, CHARGE, BRAWL }
 # Placeholder combat tuning.
 const FAST_PROJECTILE_SPEED := 650.0
 const CHARGE_RUNOUT := 100.0
-const COUNTER_DISTANCE := 28.0
-const COUNTER_HOLD := 0.22
+const COUNTER_START := 0.10
+const COUNTER_END := 0.80
+const COUNTER_INVULNERABILITY := 0.18
 const SIDESTEP_DURATION := 0.14
-const BRAWL_ATTACKS := 2
+const BRAWL_ATTACKS := 4
+const BRAWL_PURSUIT_RATIO := 1.15
+const BRAWL_FEINT_SPEED := 90.0
 const BRAWL_BEAT := 0.55
 const BRAWL_IMPACT := 0.12
 
@@ -26,13 +29,14 @@ var _orbit_sign := 0.0
 var _orbit_left := 0.0
 var _charge_direction := Vector2.ZERO
 var _charge_left := 0.0
+var _charge_target_distance := 0.0
 var _bitten := false
-var _counter_opened := false
-var _counter_hold_left := 0.0
 var _counter_cue: CounterCue
 var _brawl_attacks := 0
 var _brawl_beat_left := 0.0
 var _brawl_hit_pending := false
+var _brawl_feint_left := 0.0
+var _brawl_feint_side := 1.0
 var _sidestep_left := 0.0
 var _sidestep_direction := Vector2.ZERO
 var _last_dodged_shot := 0
@@ -42,7 +46,7 @@ func physics_step(enemy: Enemy, target: Node2D, delta: float) -> void:
 		_counter_cue = enemy.get_node("CounterCue") as CounterCue
 	var player := target as Player
 	if player == null or player.hp <= 0:
-		_end_counter_beat(enemy)
+		_counter_cue.set_charge_progress(-1.0)
 		enemy.velocity = Vector2.ZERO
 		return
 	if state != State.CHARGE and _sidestep(enemy, player, delta):
@@ -66,9 +70,9 @@ func _orbit(enemy: Enemy, player: Player, delta: float) -> void:
 	if on_ring and _orbit_left <= 0.0:
 		var to_player := player.global_position - enemy.global_position
 		_charge_direction = to_player.normalized()
-		_charge_left = to_player.length() + CHARGE_RUNOUT
+		_charge_target_distance = to_player.length()
+		_charge_left = _charge_target_distance + CHARGE_RUNOUT
 		_bitten = false
-		_counter_opened = false
 		state = State.CHARGE
 		enemy.sprite.face_direction(_charge_direction)
 		enemy.play_action(&"run", true)
@@ -88,23 +92,8 @@ func _begin_orbit(enemy: Enemy) -> void:
 	enemy.clear_action()
 
 func _charge(enemy: Enemy, player: Player, delta: float) -> void:
-	if _counter_hold_left > 0.0:
-		_counter_hold_left = maxf(0.0, _counter_hold_left - delta)
-		if _counter_hold_left > 0.0:
-			_counter_cue.show_window(_counter_hold_left / COUNTER_HOLD)
-			return
-		_end_counter_beat(enemy)
-
 	var start := enemy.global_position
-	var travel := minf(charge_speed * delta, _charge_left)
-	if not _counter_opened:
-		var distance := _distance_to_bite(enemy, player)
-		if distance <= COUNTER_DISTANCE + 0.01:
-			_open_counter_beat(enemy)
-			return
-		# Stop on the opening even when a physics step would carry us past it.
-		travel = minf(travel, distance - COUNTER_DISTANCE)
-	enemy.velocity = _charge_direction * (travel / delta)
+	enemy.velocity = _charge_direction * minf(charge_speed, _charge_left / delta)
 	enemy.terrain_move_and_slide()
 	var end := enemy.global_position
 	var traveled := start.distance_to(end)
@@ -116,51 +105,38 @@ func _charge(enemy: Enemy, player: Player, delta: float) -> void:
 		enemy.deal_hit(player, enemy.contact_damage, OnHit.DELIVERY_CONTACT)
 	if _charge_left <= 0.01 or traveled < 0.01:
 		_begin_orbit(enemy)
-	elif not _counter_opened:
-		var distance := _distance_to_bite(enemy, player)
-		if distance <= COUNTER_DISTANCE + 0.01:
-			_open_counter_beat(enemy)
-		else:
-			var approach := maxf(orbit_radius - enemy.contact_range - COUNTER_DISTANCE, 1.0)
-			var progress := clampf(1.0 - (distance - COUNTER_DISTANCE) / approach, 0.0, 1.0)
-			_counter_cue.set_charge_progress(-1.0 if is_inf(distance) else progress)
+		return
 
-func _open_counter_beat(enemy: Enemy) -> void:
-	_counter_opened = true
-	_counter_hold_left = COUNTER_HOLD
-	enemy.velocity = Vector2.ZERO
-	enemy.sprite.speed_scale = 0.0
-	_counter_cue.show_window(1.0)
+	# Use distance along the committed dash so sidestepping does not move the cue.
+	var progress := _charge_progress()
+	var remaining := _counter_window_left(progress)
+	if remaining > 0.0:
+		_counter_cue.show_window(remaining)
+	else:
+		var approach := progress / COUNTER_START if not _bitten and progress < COUNTER_START else -1.0
+		_counter_cue.set_charge_progress(approach)
 
-func _end_counter_beat(enemy: Enemy) -> void:
-	_counter_hold_left = 0.0
-	enemy.sprite.speed_scale = 1.0
-	_counter_cue.set_charge_progress(-1.0)
+func _charge_progress() -> float:
+	return (_charge_target_distance + CHARGE_RUNOUT - _charge_left) / _charge_target_distance
 
-func _distance_to_bite(enemy: Enemy, player: Player) -> float:
-	if state != State.CHARGE or _bitten or _charge_left <= 0.0:
-		return INF
-	var offset := player.global_position - enemy.global_position
-	var ahead := offset.dot(_charge_direction)
-	var sideways := _charge_direction.cross(offset)
-	var reach_squared := enemy.contact_range * enemy.contact_range - sideways * sideways
-	if ahead <= 0.0 or reach_squared < 0.0:
-		return INF
-	var distance := maxf(0.0, ahead - sqrt(reach_squared))
-	return distance if distance <= _charge_left else INF
+func _counter_window_left(progress: float) -> float:
+	if _bitten or progress < COUNTER_START or progress >= COUNTER_END:
+		return 0.0
+	return (COUNTER_END - progress) / (COUNTER_END - COUNTER_START)
 
 func try_spell_counter(enemy: Enemy, player: Player) -> void:
-	if state != State.CHARGE or _counter_hold_left <= 0.0:
+	if state != State.CHARGE or _counter_window_left(_charge_progress()) <= 0.0:
 		return
 	_bitten = true
-	_end_counter_beat(enemy)
 	_counter_cue.confirm()
-	CombatEffects.hit_spark(enemy.get_parent(), enemy.global_position.lerp(player.global_position, 0.5))
+	player.grant_invulnerability(COUNTER_INVULNERABILITY)
+	CombatEffects.hit_spark(enemy.get_parent(), player.global_position)
 	if boss:
 		state = State.BRAWL
 		_brawl_attacks = 0
 		_brawl_beat_left = 0.0
 		_brawl_hit_pending = false
+		_brawl_feint_left = 0.0
 		enemy.velocity = Vector2.ZERO
 		enemy.clear_action()
 
@@ -170,12 +146,19 @@ func _brawl(enemy: Enemy, player: Player, delta: float) -> void:
 		_begin_orbit(enemy)
 		return
 	var to_player := player.global_position - enemy.global_position
-	var reach := enemy.contact_range + (18.0 if _brawl_attacks > 0 else 0.0)
+	var direction := to_player.normalized()
+	var tail := _brawl_attacks % 2 == 1
+	var reach := enemy.contact_range + (18.0 if tail else 0.0)
 	if to_player.length() > reach * 0.78:
-		enemy.velocity = to_player.normalized() * enemy.speed
-		enemy.terrain_move_and_slide()
+		var pursuit_speed := maxf(enemy.speed, player.move_speed() * BRAWL_PURSUIT_RATIO)
+		enemy.velocity = direction * pursuit_speed
 	else:
-		enemy.velocity = Vector2.ZERO
+		_brawl_feint_left -= delta
+		if _brawl_feint_left <= 0.0:
+			_brawl_feint_left = randf_range(0.1, 0.2)
+			_brawl_feint_side *= -1.0
+		enemy.velocity = direction.orthogonal() * _brawl_feint_side * BRAWL_FEINT_SPEED
+	enemy.terrain_move_and_slide()
 	var in_reach := enemy.global_position.distance_to(player.global_position) <= reach
 	if _brawl_hit_pending and _brawl_beat_left <= BRAWL_BEAT - BRAWL_IMPACT:
 		_brawl_hit_pending = false
@@ -184,7 +167,7 @@ func _brawl(enemy: Enemy, player: Player, delta: float) -> void:
 		_brawl_attacks += 1
 	elif _brawl_beat_left <= 0.0 and in_reach:
 		enemy.sprite.face_direction(to_player)
-		enemy.play_action(&"bite" if _brawl_attacks == 0 else &"tail")
+		enemy.play_action(&"tail" if tail else &"bite")
 		_brawl_hit_pending = true
 		_brawl_beat_left = BRAWL_BEAT
 

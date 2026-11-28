@@ -134,11 +134,9 @@ var base_max_hp: int
 var _amp_bridge := DamageModifier.amp(0.0)
 var _armor_bridge := DamageModifier.reduction(0.0)
 
-## #205: spell-triggered invincibility window. Default OFF. Future spell code
-## opens and closes it with set_invulnerable() around the spell phases that
-## grant iframes. Taking a hit never opens it. No durations live here: each
-## spell owns its own timing.
+## A held spell phase and a timed grant expire independently.
 var _invulnerable := false
+var _invulnerability_left := 0.0
 
 ## #137: wizard sprite facing state. The 8-way movement vector collapses to
 ## 4-way facing on the dominant axis (exact diagonals resolve vertically) and
@@ -186,7 +184,7 @@ func _ready() -> void:
 ## #5 contract: single damage entry point. Clamps HP at 0 and emits
 ## health_changed ONLY from inside here, so HP can never change silently.
 func apply_damage(amount: int) -> void:
-	if _invulnerable:
+	if is_invulnerable():
 		# #205: window open - ignore the hit entirely (no HP change, no
 		# health_changed, no died).
 		return
@@ -281,8 +279,12 @@ func set_invulnerable(active: bool) -> void:
 	_invulnerable = active
 
 
+func grant_invulnerability(duration: float) -> void:
+	_invulnerability_left = maxf(_invulnerability_left, duration)
+
+
 func is_invulnerable() -> bool:
-	return _invulnerable
+	return _invulnerable or _invulnerability_left > 0.0
 
 
 ## #12 contract: single heal entry point. Clamps at max_hp and emits
@@ -348,6 +350,7 @@ func _sync_bridge(bridge: DamageModifier, amount: float) -> void:
 func _physics_process(delta: float) -> void:
 	if freeze.is_frozen():
 		return
+	_invulnerability_left = maxf(0.0, _invulnerability_left - delta)
 	stats.tick(delta)
 	tick_shield_decay(delta)
 	if hp <= 0:
