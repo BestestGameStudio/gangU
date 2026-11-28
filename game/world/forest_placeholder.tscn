@@ -59,7 +59,6 @@ shape = SubResource("exit")
 script = ExtResource("raptor_encounter")
 boss_entry = SubResource("boss_entry")
 pack_entries = Array[ExtResource("spawn_entry")]([SubResource("left_entry"), SubResource("right_entry")])
-arena = Rect2(-740, -540, 1480, 1080)
 
 [node name="FightHUD" type="CanvasLayer" parent="RaptorEncounter"]
 layer = 2

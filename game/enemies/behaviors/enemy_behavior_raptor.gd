@@ -20,7 +20,6 @@ const BRAWL_IMPACT := 0.12
 @export var sidestep_speed := 520.0
 
 var state := State.ORBIT
-var arena := Rect2(-500, -370, 1000, 740)
 var _orbit_sign := 0.0
 var _orbit_left := 0.0
 var _charge_direction := Vector2.ZERO
@@ -53,9 +52,7 @@ func _orbit(enemy: Enemy, player: Player, delta: float) -> void:
 	if _orbit_sign == 0.0:
 		_orbit_sign = -1.0 if randf() < 0.5 else 1.0
 		_begin_orbit(enemy)
-	# Shift the center near a wall so the full circle still fits in the clearing.
-	var inset := arena.grow(-orbit_radius)
-	var center := player.global_position.clamp(inset.position, inset.end)
+	var center := player.global_position
 	var radial := enemy.global_position - center
 	var outward := radial.normalized() if not radial.is_zero_approx() else Vector2.RIGHT
 	var on_ring := absf(radial.length() - orbit_radius) < 36.0
@@ -177,8 +174,7 @@ func _sidestep(enemy: Enemy, player: Player, delta: float) -> bool:
 			return false
 		_last_dodged_shot = threat.get_instance_id()
 		_sidestep_left = SIDESTEP_DURATION
-		var destination := enemy.global_position + side * sidestep_speed * SIDESTEP_DURATION
-		_sidestep_direction = side if arena.has_point(destination) else -side
+		_sidestep_direction = side
 	_sidestep_left -= delta
 	enemy.velocity = _sidestep_direction * sidestep_speed
 	enemy.terrain_move_and_slide()

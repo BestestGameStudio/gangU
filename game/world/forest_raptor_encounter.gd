@@ -5,7 +5,6 @@ const RaptorBehavior = preload("res://game/enemies/behaviors/enemy_behavior_rapt
 @export var boss_entry: SpawnEntry
 @export var pack_entries: Array[SpawnEntry]
 @export var wander_distance := 320.0
-@export var arena := Rect2(-500, -370, 1000, 740)
 
 var _previous_position := Vector2.ZERO
 var _distance_walked := 0.0
@@ -37,12 +36,13 @@ func _start() -> void:
 	var player_path := NodePath("../" + String(area.get_path_to(_player)))
 	var entries: Array[SpawnEntry] = [boss_entry]
 	entries.append_array(pack_entries)
-	# Use the far end of the field so the pack approaches from outside the view.
-	if to_local(_player.global_position).y < 0.0:
-		for i in entries.size():
-			var entry := entries[i].duplicate() as SpawnEntry
+	var origin := (area as Node2D).to_local(_player.global_position)
+	for i in entries.size():
+		var entry := entries[i].duplicate() as SpawnEntry
+		if origin.y < 0.0:
 			entry.position.y *= -1.0
-			entries[i] = entry
+		entry.position += origin
+		entries[i] = entry
 	spawner.setup(entries, player_path, _terrain, area)
 	spawner.spawned.connect(_on_spawned.bind(entries[0]))
 	spawner.spawn_initial()
@@ -50,8 +50,6 @@ func _start() -> void:
 	_hud.show()
 
 func _on_spawned(enemy: Enemy, entry: SpawnEntry, boss_spawn: SpawnEntry) -> void:
-	var behavior := enemy._behavior as RaptorBehavior
-	behavior.arena = Rect2(to_global(arena.position), arena.size)
 	if entry == boss_spawn:
 		_update_health(enemy.hp, enemy.max_hp)
 		enemy.health_changed.connect(_update_health)
