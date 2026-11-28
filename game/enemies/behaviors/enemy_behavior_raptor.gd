@@ -1,5 +1,6 @@
 extends EnemyBehavior
 
+const CounterCue = preload("res://game/enemies/raptor_counter_cue.gd")
 const CombatEffects = preload("res://game/combat/combat_effects.gd")
 
 enum State { ORBIT, CHARGE, BRAWL }
@@ -25,7 +26,7 @@ var _orbit_left := 0.0
 var _charge_direction := Vector2.ZERO
 var _charge_left := 0.0
 var _bitten := false
-var _counter_cue := false
+var _counter_cue: CounterCue
 var _brawl_attacks := 0
 var _brawl_beat_left := 0.0
 var _brawl_hit_pending := false
@@ -34,8 +35,11 @@ var _sidestep_direction := Vector2.ZERO
 var _last_dodged_shot := 0
 
 func physics_step(enemy: Enemy, target: Node2D, delta: float) -> void:
+	if _counter_cue == null:
+		_counter_cue = enemy.get_node("CounterCue") as CounterCue
 	var player := target as Player
 	if player == null or player.hp <= 0:
+		_counter_cue.set_charge_progress(-1.0)
 		enemy.velocity = Vector2.ZERO
 		return
 	if state != State.CHARGE and _sidestep(enemy, player, delta):
@@ -74,7 +78,8 @@ func _orbit(enemy: Enemy, player: Player, delta: float) -> void:
 
 func _begin_orbit(enemy: Enemy) -> void:
 	state = State.ORBIT
-	_counter_cue = false
+	if _counter_cue != null:
+		_counter_cue.set_charge_progress(-1.0)
 	_orbit_left = randf_range(0.45, 1.25)
 	enemy.clear_action()
 
@@ -93,29 +98,29 @@ func _charge(enemy: Enemy, player: Player, delta: float) -> void:
 	if _charge_left <= 0.01 or traveled < 0.01:
 		_begin_orbit(enemy)
 	else:
-		_set_counter_cue(enemy, _counter_window_open(enemy, player))
+		var distance := _distance_to_bite(enemy, player)
+		var window_distance := charge_speed * COUNTER_WINDOW
+		var approach := maxf(orbit_radius - enemy.contact_range - window_distance, 1.0)
+		var progress := clampf(1.0 - (distance - window_distance) / approach, 0.0, 1.0)
+		_counter_cue.set_charge_progress(-1.0 if is_inf(distance) else progress)
 
-func _counter_window_open(enemy: Enemy, player: Player) -> bool:
-	if state != State.CHARGE or _bitten:
-		return false
-	var origin := enemy.global_position
-	var target := player.global_position
-	var travel := minf(_charge_left, charge_speed * COUNTER_WINDOW)
-	if travel <= 0.0 or (target - origin).dot(_charge_direction) <= 0.0:
-		return false
-	var nearest := Geometry2D.get_closest_point_to_segment(target, origin, origin + _charge_direction * travel)
-	return nearest.distance_squared_to(target) <= enemy.contact_range * enemy.contact_range
-
-func _set_counter_cue(enemy: Enemy, active: bool) -> void:
-	if _counter_cue != active:
-		_counter_cue = active
-		enemy.sprite.set_glow(active)
+func _distance_to_bite(enemy: Enemy, player: Player) -> float:
+	if state != State.CHARGE or _bitten or _charge_left <= 0.0:
+		return INF
+	var offset := player.global_position - enemy.global_position
+	var ahead := offset.dot(_charge_direction)
+	var sideways := _charge_direction.cross(offset)
+	var reach_squared := enemy.contact_range * enemy.contact_range - sideways * sideways
+	if ahead <= 0.0 or reach_squared < 0.0:
+		return INF
+	var distance := maxf(0.0, ahead - sqrt(reach_squared))
+	return distance if distance <= _charge_left else INF
 
 func try_spell_counter(enemy: Enemy, player: Player) -> void:
-	if not _counter_window_open(enemy, player):
+	if _distance_to_bite(enemy, player) > charge_speed * COUNTER_WINDOW:
 		return
 	_bitten = true
-	_set_counter_cue(enemy, false)
+	_counter_cue.confirm()
 	CombatEffects.hit_spark(enemy.get_parent(), enemy.global_position.lerp(player.global_position, 0.5))
 	if boss:
 		state = State.BRAWL

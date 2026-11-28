@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://game/enemies/enemy_base.tscn" id="base"]
 [ext_resource type="Resource" path="res://data/enemies/raptor_boss.tres" id="definition"]
 [ext_resource type="SpriteFrames" path="res://data/sprites/raptor_frames.tres" id="frames"]
+[ext_resource type="Script" path="res://game/enemies/raptor_counter_cue.gd" id="counter_cue"]
 
 [sub_resource type="CircleShape2D" id="body"]
 radius = 24.0
@@ -27,3 +28,8 @@ burst_color = Color(0.70, 0.45, 0.27, 1)
 
 [node name="CollisionShape2D" parent="." index="2"]
 shape = SubResource("body")
+
+[node name="CounterCue" type="Node2D" parent="." index="3"]
+position = Vector2(0, -76)
+z_index = 6
+script = ExtResource("counter_cue")

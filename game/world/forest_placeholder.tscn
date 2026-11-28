@@ -86,5 +86,5 @@ theme_override_styles/fill = SubResource("bar_fill")
 show_percentage = false
 
 [node name="Controls" type="Label" parent="RaptorEncounter/FightHUD/Panel"]
-text = "Hit with a spell just before the bite"
+text = "Land a spell hit on cyan"
 horizontal_alignment = 1

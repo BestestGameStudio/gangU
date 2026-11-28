@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://game/enemies/enemy_base.tscn" id="base"]
 [ext_resource type="Resource" path="res://data/enemies/raptor.tres" id="definition"]
 [ext_resource type="SpriteFrames" path="res://data/sprites/raptor_frames.tres" id="frames"]
+[ext_resource type="Script" path="res://game/enemies/raptor_counter_cue.gd" id="counter_cue"]
 
 [node name="Raptor" instance=ExtResource("base")]
 definition = ExtResource("definition")
@@ -19,3 +20,8 @@ position = Vector2(0, -10)
 sprite_frames = ExtResource("frames")
 animation = &"idle_s"
 burst_color = Color(0.70, 0.45, 0.27, 1)
+
+[node name="CounterCue" type="Node2D" parent="." index="3"]
+position = Vector2(0, -50)
+z_index = 6
+script = ExtResource("counter_cue")
