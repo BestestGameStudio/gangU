@@ -800,4 +800,5 @@ at `00d8ba5`. The atlas uses 120 × 104 cells and separate down, up, left, and
 right rows. `data/sprites/raptor_frames.tres` uses the corresponding SpriteU
 timings for idle, walk, run, bite, and tail whip, with shorter timings for
 combat. The dash bite starts at the snap frame. Both raptor sizes share
-the atlas. The roar and eat rows are available in the source sheet.
+the atlas. The boss uses the four directional roar rows for the transition
+to close combat. The eating rows are also available in the source sheet.

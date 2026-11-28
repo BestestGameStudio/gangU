@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=158 format=3]
+[gd_resource type="SpriteFrames" load_steps=194 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/raptor.png" id="sheet"]
 
@@ -626,6 +626,150 @@ region = Rect2(960, 2808, 120, 104)
 atlas = ExtResource("sheet")
 region = Rect2(1080, 2808, 120, 104)
 
+[sub_resource type="AtlasTexture" id="frame_16_0"]
+atlas = ExtResource("sheet")
+region = Rect2(0, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_1"]
+atlas = ExtResource("sheet")
+region = Rect2(120, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_2"]
+atlas = ExtResource("sheet")
+region = Rect2(240, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_3"]
+atlas = ExtResource("sheet")
+region = Rect2(360, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_4"]
+atlas = ExtResource("sheet")
+region = Rect2(480, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_5"]
+atlas = ExtResource("sheet")
+region = Rect2(600, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_6"]
+atlas = ExtResource("sheet")
+region = Rect2(720, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_7"]
+atlas = ExtResource("sheet")
+region = Rect2(840, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_16_8"]
+atlas = ExtResource("sheet")
+region = Rect2(960, 1664, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_0"]
+atlas = ExtResource("sheet")
+region = Rect2(0, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_1"]
+atlas = ExtResource("sheet")
+region = Rect2(120, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_2"]
+atlas = ExtResource("sheet")
+region = Rect2(240, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_3"]
+atlas = ExtResource("sheet")
+region = Rect2(360, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_4"]
+atlas = ExtResource("sheet")
+region = Rect2(480, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_5"]
+atlas = ExtResource("sheet")
+region = Rect2(600, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_6"]
+atlas = ExtResource("sheet")
+region = Rect2(720, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_7"]
+atlas = ExtResource("sheet")
+region = Rect2(840, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_17_8"]
+atlas = ExtResource("sheet")
+region = Rect2(960, 1768, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_0"]
+atlas = ExtResource("sheet")
+region = Rect2(0, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_1"]
+atlas = ExtResource("sheet")
+region = Rect2(120, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_2"]
+atlas = ExtResource("sheet")
+region = Rect2(240, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_3"]
+atlas = ExtResource("sheet")
+region = Rect2(360, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_4"]
+atlas = ExtResource("sheet")
+region = Rect2(480, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_5"]
+atlas = ExtResource("sheet")
+region = Rect2(600, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_6"]
+atlas = ExtResource("sheet")
+region = Rect2(720, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_7"]
+atlas = ExtResource("sheet")
+region = Rect2(840, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_18_8"]
+atlas = ExtResource("sheet")
+region = Rect2(960, 1872, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_0"]
+atlas = ExtResource("sheet")
+region = Rect2(0, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_1"]
+atlas = ExtResource("sheet")
+region = Rect2(120, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_2"]
+atlas = ExtResource("sheet")
+region = Rect2(240, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_3"]
+atlas = ExtResource("sheet")
+region = Rect2(360, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_4"]
+atlas = ExtResource("sheet")
+region = Rect2(480, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_5"]
+atlas = ExtResource("sheet")
+region = Rect2(600, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_6"]
+atlas = ExtResource("sheet")
+region = Rect2(720, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_7"]
+atlas = ExtResource("sheet")
+region = Rect2(840, 1976, 120, 104)
+
+[sub_resource type="AtlasTexture" id="frame_19_8"]
+atlas = ExtResource("sheet")
+region = Rect2(960, 1976, 120, 104)
+
 [resource]
 animations = [{
 "frames": [{"duration": 0.0800, "texture": SubResource("frame_0_0")}, {"duration": 0.0900, "texture": SubResource("frame_0_1")}, {"duration": 0.0800, "texture": SubResource("frame_0_2")}, {"duration": 0.0800, "texture": SubResource("frame_0_3")}, {"duration": 0.0800, "texture": SubResource("frame_0_4")}, {"duration": 0.0800, "texture": SubResource("frame_0_5")}, {"duration": 0.0700, "texture": SubResource("frame_0_6")}, {"duration": 0.0700, "texture": SubResource("frame_0_7")}],
@@ -746,5 +890,25 @@ animations = [{
 "frames": [{"duration": 0.0975, "texture": SubResource("frame_27_2")}, {"duration": 0.0455, "texture": SubResource("frame_27_3")}, {"duration": 0.0260, "texture": SubResource("frame_27_4")}, {"duration": 0.0390, "texture": SubResource("frame_27_5")}, {"duration": 0.0260, "texture": SubResource("frame_27_6")}, {"duration": 0.0325, "texture": SubResource("frame_27_7")}, {"duration": 0.0325, "texture": SubResource("frame_27_8")}, {"duration": 0.0325, "texture": SubResource("frame_27_9")}],
 "loop": false,
 "name": &"tail_e",
+"speed": 1.0
+}, {
+"frames": [{"duration": 0.0579, "texture": SubResource("frame_16_0")}, {"duration": 0.0579, "texture": SubResource("frame_16_1")}, {"duration": 0.1622, "texture": SubResource("frame_16_2")}, {"duration": 0.0811, "texture": SubResource("frame_16_3")}, {"duration": 0.1854, "texture": SubResource("frame_16_4")}, {"duration": 0.1043, "texture": SubResource("frame_16_5")}, {"duration": 0.0695, "texture": SubResource("frame_16_6")}, {"duration": 0.0811, "texture": SubResource("frame_16_7")}, {"duration": 0.1506, "texture": SubResource("frame_16_8")}],
+"loop": false,
+"name": &"roar_s",
+"speed": 1.0
+}, {
+"frames": [{"duration": 0.0579, "texture": SubResource("frame_17_0")}, {"duration": 0.0579, "texture": SubResource("frame_17_1")}, {"duration": 0.1622, "texture": SubResource("frame_17_2")}, {"duration": 0.0811, "texture": SubResource("frame_17_3")}, {"duration": 0.1854, "texture": SubResource("frame_17_4")}, {"duration": 0.1043, "texture": SubResource("frame_17_5")}, {"duration": 0.0695, "texture": SubResource("frame_17_6")}, {"duration": 0.0811, "texture": SubResource("frame_17_7")}, {"duration": 0.1506, "texture": SubResource("frame_17_8")}],
+"loop": false,
+"name": &"roar_n",
+"speed": 1.0
+}, {
+"frames": [{"duration": 0.0579, "texture": SubResource("frame_18_0")}, {"duration": 0.0579, "texture": SubResource("frame_18_1")}, {"duration": 0.1622, "texture": SubResource("frame_18_2")}, {"duration": 0.0811, "texture": SubResource("frame_18_3")}, {"duration": 0.1854, "texture": SubResource("frame_18_4")}, {"duration": 0.1043, "texture": SubResource("frame_18_5")}, {"duration": 0.0695, "texture": SubResource("frame_18_6")}, {"duration": 0.0811, "texture": SubResource("frame_18_7")}, {"duration": 0.1506, "texture": SubResource("frame_18_8")}],
+"loop": false,
+"name": &"roar_w",
+"speed": 1.0
+}, {
+"frames": [{"duration": 0.0579, "texture": SubResource("frame_19_0")}, {"duration": 0.0579, "texture": SubResource("frame_19_1")}, {"duration": 0.1622, "texture": SubResource("frame_19_2")}, {"duration": 0.0811, "texture": SubResource("frame_19_3")}, {"duration": 0.1854, "texture": SubResource("frame_19_4")}, {"duration": 0.1043, "texture": SubResource("frame_19_5")}, {"duration": 0.0695, "texture": SubResource("frame_19_6")}, {"duration": 0.0811, "texture": SubResource("frame_19_7")}, {"duration": 0.1506, "texture": SubResource("frame_19_8")}],
+"loop": false,
+"name": &"roar_e",
 "speed": 1.0
 }]

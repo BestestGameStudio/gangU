@@ -3,7 +3,7 @@ extends EnemyBehavior
 const CounterCue = preload("res://game/enemies/raptor_counter_cue.gd")
 const CombatEffects = preload("res://game/combat/combat_effects.gd")
 
-enum State { ORBIT, CHARGE, BRAWL }
+enum State { ORBIT, CHARGE, ROAR, BRAWL }
 
 # Placeholder combat tuning.
 const FAST_PROJECTILE_SPEED := 650.0
@@ -12,6 +12,8 @@ const COUNTER_START := 0.10
 const COUNTER_END := 0.80
 const COUNTER_INVULNERABILITY := 0.18
 const SIDESTEP_DURATION := 0.14
+const ROAR_DURATION := 1.0
+const ROAR_PLAYER_SPEED_SCALE := 0.55
 const BRAWL_ATTACKS := 4
 const BRAWL_PURSUIT_RATIO := 1.15
 const BRAWL_FEINT_SPEED := 90.0
@@ -49,13 +51,15 @@ func physics_step(enemy: Enemy, target: Node2D, delta: float) -> void:
 		_counter_cue.set_charge_progress(-1.0)
 		enemy.velocity = Vector2.ZERO
 		return
-	if state != State.CHARGE and _sidestep(enemy, player, delta):
+	if (state == State.ORBIT or state == State.BRAWL) and _sidestep(enemy, player, delta):
 		return
 	match state:
 		State.ORBIT:
 			_orbit(enemy, player, delta)
 		State.CHARGE:
 			_charge(enemy, player, delta)
+		State.ROAR:
+			enemy.velocity = Vector2.ZERO
 		State.BRAWL:
 			_brawl(enemy, player, delta)
 
@@ -132,13 +136,29 @@ func try_spell_counter(enemy: Enemy, player: Player) -> void:
 	player.grant_invulnerability(COUNTER_INVULNERABILITY)
 	CombatEffects.hit_spark(enemy.get_parent(), player.global_position)
 	if boss:
-		state = State.BRAWL
-		_brawl_attacks = 0
-		_brawl_beat_left = 0.0
-		_brawl_hit_pending = false
-		_brawl_feint_left = 0.0
-		enemy.velocity = Vector2.ZERO
-		enemy.clear_action()
+		_start_roar(enemy, player)
+
+func _start_roar(enemy: Enemy, player: Player) -> void:
+	state = State.ROAR
+	enemy.velocity = Vector2.ZERO
+	enemy.sprite.face_direction(enemy.global_position.direction_to(player.global_position))
+	enemy.play_action(&"roar", true)
+	player.restrict_movement(enemy, ROAR_PLAYER_SPEED_SCALE)
+	var roar_audio := enemy.get_node("RoarAudio") as AudioStreamPlayer2D
+	roar_audio.play()
+	var timer := enemy.get_node("RoarTimer") as Timer
+	timer.timeout.connect(_finish_roar.bind(enemy, player), CONNECT_ONE_SHOT)
+	timer.start(ROAR_DURATION)
+
+func _finish_roar(enemy: Enemy, player: Player) -> void:
+	if is_instance_valid(player):
+		player.release_movement_restriction(enemy)
+	state = State.BRAWL
+	_brawl_attacks = 0
+	_brawl_beat_left = 0.0
+	_brawl_hit_pending = false
+	_brawl_feint_left = 0.0
+	enemy.clear_action()
 
 func _brawl(enemy: Enemy, player: Player, delta: float) -> void:
 	_brawl_beat_left -= delta

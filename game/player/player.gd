@@ -85,6 +85,7 @@ func set_frozen(frozen: bool) -> void:
 const BASE_DASH_CHARGES := 1
 const DASH_CHARGES_KEY := &"dash_charges"
 
+var _movement_restrictions: Dictionary[Node, float] = {}
 var _dash_time_left := 0.0
 var _dash_charges := BASE_DASH_CHARGES
 ## Time left on the charge currently recharging (0 = none recharging).
@@ -297,7 +298,22 @@ func heal(amount: int) -> void:
 
 ## #268: final stat values (modifiers applied, caps enforced).
 func move_speed() -> float:
-	return stats.value(PlayerStats.MOVE_SPEED, speed)
+	var speed_scale := 1.0
+	for scale: float in _movement_restrictions.values():
+		speed_scale = minf(speed_scale, scale)
+	return stats.value(PlayerStats.MOVE_SPEED, speed) * speed_scale
+
+func restrict_movement(source: Node, speed_scale: float) -> void:
+	_movement_restrictions[source] = speed_scale
+	var release := release_movement_restriction.bind(source)
+	if not source.tree_exiting.is_connected(release):
+		source.tree_exiting.connect(release, CONNECT_ONE_SHOT)
+	if is_dashing():
+		_dash_time_left = 0.0
+		_end_dash()
+
+func release_movement_restriction(source: Node) -> void:
+	_movement_restrictions.erase(source)
 
 func damage_amp() -> float:
 	return stats.value(PlayerStats.DAMAGE_AMP, 0.0)
@@ -495,7 +511,7 @@ func _process(_delta: float) -> void:
 ## available (#426). `input_dir` zero falls back to the last movement
 ## direction. Returns whether a dash started.
 func try_dash(input_dir: Vector2 = Vector2.ZERO) -> bool:
-	if hp <= 0 or _dash_time_left > 0.0 or _dash_charges <= 0 or _launch_time_left > 0.0:
+	if hp <= 0 or not _movement_restrictions.is_empty() or _dash_time_left > 0.0 or _dash_charges <= 0 or _launch_time_left > 0.0:
 		return false
 	_dash_dir = input_dir.normalized() if input_dir != Vector2.ZERO else _last_move_dir
 	_dash_time_left = dash_duration
