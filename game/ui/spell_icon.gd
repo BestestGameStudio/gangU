@@ -35,7 +35,7 @@ var _placeholder: Panel
 var _art: TextureRect
 var _wipe: ColorRect
 var _chevron: TextureRect
-var _active_label: Label
+var _passive_active := false
 var _rank: SpellRankBorder
 var _upgrade_overlay: bool
 var _chevron_time := 0.0
@@ -84,16 +84,6 @@ func _init(side: float = UiStyle.ICON_SIZE, upgrade_overlay: bool = false) -> vo
 	_chevron.position.x = (side - chevron_side) * 0.5
 	_chevron.visible = false
 	add_child(_chevron)
-	_active_label = Label.new()
-	_active_label.text = "ON"
-	_active_label.add_theme_font_size_override("font_size", 12)
-	_active_label.add_theme_color_override("font_color", Color.WHITE)
-	_active_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_active_label.add_theme_constant_override("outline_size", 4)
-	_active_label.position = Vector2(3, side - 18)
-	_active_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_active_label.hide()
-	add_child(_active_label)
 	_rank = SpellRankBorder.new()
 	add_child(_rank)
 
@@ -162,4 +152,12 @@ func _base_texture(spell: Spell) -> Texture2D:
 	return NO_ICON_TEXTURE
 
 func set_passive_active(active: bool) -> void:
-	_active_label.visible = active
+	if _passive_active == active: return
+	_passive_active = active
+	queue_redraw()
+
+func _draw() -> void:
+	if _passive_active:
+		var font := ThemeDB.fallback_font
+		draw_string_outline(font, Vector2(3, size.y - 3), "ON", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
+		draw_string(font, Vector2(3, size.y - 3), "ON", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
