@@ -27,7 +27,7 @@ static func reduction(p_amount: float) -> DamageModifier:
 	m.amount = p_amount
 	return m
 
-## Chance only: receiver vulnerability never changes the attacker's multiplier.
+## Target-scoped chance feeds the same global crit tier roll.
 static func incoming_crit(p_chance: float) -> DamageModifier:
 	var m := DamageModifier.new()
 	m.stage = Stage.INCOMING_CRIT

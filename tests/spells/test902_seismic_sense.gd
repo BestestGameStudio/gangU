@@ -33,10 +33,21 @@ func run():
  victim._seismic_tick(5.01)
  caster.clear_slot(0); caster.assign_slot(0, signature); caster._cast_spell(signature)
  aura = caster._seismic_aura; aura.set_process(false); aura._process(0.01)
- var attack := DamageModifiers.new(); attack.add(DamageModifier.crit(0.8, 2.0))
+ var attack := DamageModifiers.new(); attack.add(DamageModifier.crit(0.8))
  var rng := RandomNumberGenerator.new(); rng.seed = 123
  var result := DamageCalc.compute(10, attack, HitContext.receiver_modifiers(victim, HitContext.contact(victim.position)), rng)
- check(result.crit_tier == 1 and result.amount == 20, "signature adds target chance with existing multiplier")
+ check(result.crit_tier == 1 and result.amount == 20, "signature adds chance to global tier damage")
+ var vulnerable := HitContext.receiver_modifiers(victim, HitContext.contact(victim.position))
+ # Force the fractional roll below 0.2, proving Signature works without
+ # any attacker crit source instead of inheriting a source multiplier.
+ var rolled := false
+ for seed_value in 100:
+  rng.seed = seed_value
+  var without_source := DamageCalc.compute(10, null, vulnerable, rng)
+  if without_source.crit_tier == 1:
+   rolled = without_source.amount == 20
+   break
+ check(rolled, "signature alone gives real x2 tier-one damage")
  aura._process(0.01)
  check(is_equal_approx(victim.seismic_crit_chance(), 0.2), "repeated reveals do not stack")
  victim.position = Vector2(961, 0); aura._process(0.01)
