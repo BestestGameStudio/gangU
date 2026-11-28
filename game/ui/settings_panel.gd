@@ -199,14 +199,23 @@ func _build_ui() -> void:
 	_backdrop = PanelContainer.new()
 	_backdrop.name = "SettingsBackdrop"
 	_backdrop.add_theme_stylebox_override("panel", UiStyle.panel())
-	_backdrop.set_anchors_preset(Control.PRESET_CENTER)
+	_backdrop.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_backdrop.custom_minimum_size = Vector2(540, 0)
 	_backdrop.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_backdrop.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_backdrop)
+	var frame := VBoxContainer.new()
+	frame.add_theme_constant_override("separation", 10)
+	_backdrop.add_child(frame)
+	var content := ScrollContainer.new()
+	content.name = "SettingsContent"
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.add_child(content)
 	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 12)
-	_backdrop.add_child(box)
+	content.add_child(box)
 	var title := Label.new()
 	title.text = "SETTINGS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -254,13 +263,15 @@ func _build_ui() -> void:
 	close_button.focus_mode = Control.FOCUS_NONE
 	UiStyle.style_button(close_button, UiStyle.B_DIM, 8)
 	close_button.pressed.connect(close)
-	box.add_child(close_button)
+	frame.add_child(close_button)
 	var hint := Label.new()
 	hint.text = "Esc: open / close"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", UiStyle.TEXT_DIM * Color(1, 1, 1, 0.6))
 	hint.add_theme_font_size_override("font_size", 16)
-	box.add_child(hint)
+	frame.add_child(hint)
+	get_viewport().size_changed.connect(_resize_panel)
+	_resize_panel()
 
 func _build_bindings(box: VBoxContainer) -> void:
 	var heading := Label.new()
@@ -370,6 +381,8 @@ func _dev_count_row(box: VBoxContainer, caption: String, id: String) -> SpinBox:
 	box.add_child(row)
 	var label := Label.new()
 	label.text = caption
+	label.add_theme_font_size_override("font_size", 24)
+	label.custom_minimum_size.x = 190
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var count := SpinBox.new()
@@ -383,6 +396,7 @@ func _dev_count_row(box: VBoxContainer, caption: String, id: String) -> SpinBox:
 	var button := Button.new()
 	button.name = "Set" + id
 	button.text = "Set " + caption.to_lower()
+	button.add_theme_font_size_override("font_size", 22)
 	button.custom_minimum_size.x = 160
 	row.add_child(button)
 	return count
@@ -419,3 +433,8 @@ func _set_dev_tokens() -> void:
 	progress.set_upgrade_tokens(int(_token_input.value))
 	_token_input.set_value_no_signal(progress.upgrade_tokens())
 	_dev_status.text = "Upgrade tokens set to %d." % progress.upgrade_tokens()
+
+func _resize_panel() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	_backdrop.size = Vector2(minf(680, viewport_size.x - 24), minf(680, viewport_size.y - 24))
+	_backdrop.position = (viewport_size - _backdrop.size) / 2
