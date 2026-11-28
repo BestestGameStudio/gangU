@@ -8,7 +8,8 @@ enum State { ORBIT, CHARGE, BRAWL }
 # Placeholder combat tuning.
 const FAST_PROJECTILE_SPEED := 650.0
 const CHARGE_RUNOUT := 100.0
-const COUNTER_WINDOW := 0.085
+const COUNTER_DISTANCE := 28.0
+const COUNTER_HOLD := 0.22
 const SIDESTEP_DURATION := 0.14
 const BRAWL_ATTACKS := 2
 const BRAWL_BEAT := 0.55
@@ -26,6 +27,8 @@ var _orbit_left := 0.0
 var _charge_direction := Vector2.ZERO
 var _charge_left := 0.0
 var _bitten := false
+var _counter_opened := false
+var _counter_hold_left := 0.0
 var _counter_cue: CounterCue
 var _brawl_attacks := 0
 var _brawl_beat_left := 0.0
@@ -39,7 +42,7 @@ func physics_step(enemy: Enemy, target: Node2D, delta: float) -> void:
 		_counter_cue = enemy.get_node("CounterCue") as CounterCue
 	var player := target as Player
 	if player == null or player.hp <= 0:
-		_counter_cue.set_charge_progress(-1.0)
+		_end_counter_beat(enemy)
 		enemy.velocity = Vector2.ZERO
 		return
 	if state != State.CHARGE and _sidestep(enemy, player, delta):
@@ -65,6 +68,7 @@ func _orbit(enemy: Enemy, player: Player, delta: float) -> void:
 		_charge_direction = to_player.normalized()
 		_charge_left = to_player.length() + CHARGE_RUNOUT
 		_bitten = false
+		_counter_opened = false
 		state = State.CHARGE
 		enemy.sprite.face_direction(_charge_direction)
 		enemy.play_action(&"run", true)
@@ -84,8 +88,23 @@ func _begin_orbit(enemy: Enemy) -> void:
 	enemy.clear_action()
 
 func _charge(enemy: Enemy, player: Player, delta: float) -> void:
+	if _counter_hold_left > 0.0:
+		_counter_hold_left = maxf(0.0, _counter_hold_left - delta)
+		if _counter_hold_left > 0.0:
+			_counter_cue.show_window(_counter_hold_left / COUNTER_HOLD)
+			return
+		_end_counter_beat(enemy)
+
 	var start := enemy.global_position
-	enemy.velocity = _charge_direction * minf(charge_speed, _charge_left / delta)
+	var travel := minf(charge_speed * delta, _charge_left)
+	if not _counter_opened:
+		var distance := _distance_to_bite(enemy, player)
+		if distance <= COUNTER_DISTANCE + 0.01:
+			_open_counter_beat(enemy)
+			return
+		# Stop on the opening even when a physics step would carry us past it.
+		travel = minf(travel, distance - COUNTER_DISTANCE)
+	enemy.velocity = _charge_direction * (travel / delta)
 	enemy.terrain_move_and_slide()
 	var end := enemy.global_position
 	var traveled := start.distance_to(end)
@@ -97,12 +116,26 @@ func _charge(enemy: Enemy, player: Player, delta: float) -> void:
 		enemy.deal_hit(player, enemy.contact_damage, OnHit.DELIVERY_CONTACT)
 	if _charge_left <= 0.01 or traveled < 0.01:
 		_begin_orbit(enemy)
-	else:
+	elif not _counter_opened:
 		var distance := _distance_to_bite(enemy, player)
-		var window_distance := charge_speed * COUNTER_WINDOW
-		var approach := maxf(orbit_radius - enemy.contact_range - window_distance, 1.0)
-		var progress := clampf(1.0 - (distance - window_distance) / approach, 0.0, 1.0)
-		_counter_cue.set_charge_progress(-1.0 if is_inf(distance) else progress)
+		if distance <= COUNTER_DISTANCE + 0.01:
+			_open_counter_beat(enemy)
+		else:
+			var approach := maxf(orbit_radius - enemy.contact_range - COUNTER_DISTANCE, 1.0)
+			var progress := clampf(1.0 - (distance - COUNTER_DISTANCE) / approach, 0.0, 1.0)
+			_counter_cue.set_charge_progress(-1.0 if is_inf(distance) else progress)
+
+func _open_counter_beat(enemy: Enemy) -> void:
+	_counter_opened = true
+	_counter_hold_left = COUNTER_HOLD
+	enemy.velocity = Vector2.ZERO
+	enemy.sprite.speed_scale = 0.0
+	_counter_cue.show_window(1.0)
+
+func _end_counter_beat(enemy: Enemy) -> void:
+	_counter_hold_left = 0.0
+	enemy.sprite.speed_scale = 1.0
+	_counter_cue.set_charge_progress(-1.0)
 
 func _distance_to_bite(enemy: Enemy, player: Player) -> float:
 	if state != State.CHARGE or _bitten or _charge_left <= 0.0:
@@ -117,9 +150,10 @@ func _distance_to_bite(enemy: Enemy, player: Player) -> float:
 	return distance if distance <= _charge_left else INF
 
 func try_spell_counter(enemy: Enemy, player: Player) -> void:
-	if _distance_to_bite(enemy, player) > charge_speed * COUNTER_WINDOW:
+	if state != State.CHARGE or _counter_hold_left <= 0.0:
 		return
 	_bitten = true
+	_end_counter_beat(enemy)
 	_counter_cue.confirm()
 	CombatEffects.hit_spark(enemy.get_parent(), enemy.global_position.lerp(player.global_position, 0.5))
 	if boss:

@@ -19,6 +19,7 @@ texture_filter = 1
 position = Vector2(0, -10)
 sprite_frames = ExtResource("frames")
 animation = &"idle_s"
+move_animation = &"run"
 burst_color = Color(0.70, 0.45, 0.27, 1)
 
 [node name="CounterCue" type="Node2D" parent="." index="3"]

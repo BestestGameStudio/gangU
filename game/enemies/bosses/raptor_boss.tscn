@@ -24,6 +24,7 @@ position = Vector2(0, -18)
 scale = Vector2(1.8, 1.8)
 sprite_frames = ExtResource("frames")
 animation = &"idle_s"
+move_animation = &"run"
 burst_color = Color(0.70, 0.45, 0.27, 1)
 
 [node name="CollisionShape2D" parent="." index="2"]

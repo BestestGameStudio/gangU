@@ -9,7 +9,7 @@ script = ExtResource("behavior")
 [resource]
 script = ExtResource("definition")
 max_hp = 65
-speed = 315.0
+speed = 400.0
 contact_damage = 11
 contact_range = 35.0
 behavior = SubResource("raptor_behavior")

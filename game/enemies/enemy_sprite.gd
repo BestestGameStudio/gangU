@@ -14,8 +14,8 @@ extends AnimatedSprite2D
 ##   death                - played only by the detached corpse (spawn_corpse)
 ## The art faces RIGHT; flip_h mirrors it toward the target / travel.
 
-## Velocity below this reads as standing still (idle instead of walk).
-const WALK_THRESHOLD: float = 10.0
+## Velocity below this reads as standing still.
+const MOVE_THRESHOLD: float = 10.0
 ## Telegraph glow: pulse rate (rad/s) and the over-bright peak colour.
 const GLOW_RATE: float = 28.0
 const GLOW_COLOR: Color = Color(1.45, 1.6, 1.05) # bright but keeps the pixel detail
@@ -41,6 +41,8 @@ const DIR_SUFFIXES: Array[StringName] = [&"e", &"se", &"s", &"sw", &"w", &"nw", 
 ## #173: colour of the death burst Enemy spawns for this art (Mustache
 ## Warrior green by default, matching Enemy.SPRITE_BURST_COLOR).
 @export var burst_color: Color = Color(0.62, 0.9, 0.24)
+
+@export var move_animation: StringName = &"walk"
 
 var _action: StringName = &""
 var _hold: bool = false
@@ -125,20 +127,17 @@ func _process(delta: float) -> void:
 	var body := get_parent() as CharacterBody2D
 	if body == null:
 		return
-	if _action == &"":
-		if _directional:
-			# 8-way art: pick the variant for the travel direction; a standing
-			# wolf keeps its last facing (the telegraph aims it).
-			if body.velocity.length() > WALK_THRESHOLD:
-				_facing = body.velocity
-			var loco := _variant(&"walk" if body.velocity.length() > WALK_THRESHOLD else &"idle")
-			if animation != loco or not is_playing():
-				play(loco)
-		else:
-			face(body.velocity.x)
-			var loco: StringName = &"walk" if body.velocity.length() > WALK_THRESHOLD else &"idle"
-			if animation != loco or not is_playing():
-				play(loco)
+	if _action != &"":
+		return
+	var moving := body.velocity.length() > MOVE_THRESHOLD
+	if _directional:
+		if moving:
+			_facing = body.velocity
+	else:
+		face(body.velocity.x)
+	var loco := _variant(move_animation if moving else &"idle")
+	if animation != loco or not is_playing():
+		play(loco)
 
 func _on_health_changed(current: int, _max_hp: int) -> void:
 	# Enemies only ever lose HP; the first event (no previous value) is a hit.
