@@ -38,6 +38,13 @@ var _value_label: Label
 var _binding_buttons: Dictionary = {}
 var _capture_action := ""
 var _binding_status: Label
+var _gold_input: SpinBox
+var _token_input: SpinBox
+var _dev_status: Label
+var _gold_set: Button
+var _token_set: Button
+
+const DEV_MAX_COUNT := 2147483647
 
 func _ready() -> void:
 	layer = 10
@@ -157,6 +164,7 @@ func is_open() -> bool:
 	return _backdrop != null and _backdrop.visible
 
 func open() -> void:
+	_refresh_dev_tools()
 	_set_shown(true)
 
 func close() -> void:
@@ -237,6 +245,7 @@ func _build_ui() -> void:
 	_fps_check.toggled.connect(set_show_fps)
 	box.add_child(_fps_check)
 
+	_build_dev_tools(box)
 	_build_bindings(box)
 
 	var close_button := Button.new()
@@ -259,7 +268,7 @@ func _build_bindings(box: VBoxContainer) -> void:
 	heading.add_theme_font_size_override("font_size", 22)
 	box.add_child(heading)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 280
+	scroll.custom_minimum_size.y = 160
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	var rows := VBoxContainer.new()
@@ -332,3 +341,81 @@ func _input(event: InputEvent) -> void:
 	_binding_status.text = "Binding saved." if error == OK else "Binding changed, but could not save preferences."
 	_capture_action = ""
 	_refresh_bindings()
+
+## These are absolute run-state edits, not additions or permanent settings.
+func _build_dev_tools(box: VBoxContainer) -> void:
+	var heading := Label.new()
+	heading.text = "Dev tools"
+	heading.add_theme_font_size_override("font_size", 22)
+	box.add_child(heading)
+	var note := Label.new()
+	note.text = "Replace current counts. Changes are included in your run save."
+	note.add_theme_font_size_override("font_size", 16)
+	box.add_child(note)
+	_gold_input = _dev_count_row(box, "Gold", "Gold")
+	_gold_set = _gold_input.get_parent().get_node("SetGold") as Button
+	_gold_set.pressed.connect(_set_dev_gold)
+	_token_input = _dev_count_row(box, "Upgrade tokens", "Tokens")
+	_token_set = _token_input.get_parent().get_node("SetTokens") as Button
+	_token_set.pressed.connect(_set_dev_tokens)
+	_dev_status = Label.new()
+	_dev_status.name = "DevStatus"
+	_dev_status.add_theme_font_size_override("font_size", 16)
+	_dev_status.text = "Enter a whole number, then Set (0 clears the count)."
+	box.add_child(_dev_status)
+
+func _dev_count_row(box: VBoxContainer, caption: String, id: String) -> SpinBox:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var label := Label.new()
+	label.text = caption
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var count := SpinBox.new()
+	count.name = "Dev" + id
+	count.min_value = 0
+	count.max_value = DEV_MAX_COUNT
+	count.step = 1
+	count.rounded = true
+	count.custom_minimum_size.x = 160
+	row.add_child(count)
+	var button := Button.new()
+	button.name = "Set" + id
+	button.text = "Set " + caption.to_lower()
+	button.custom_minimum_size.x = 160
+	row.add_child(button)
+	return count
+
+func _dev_progress() -> SpellProgress:
+	return get_node_or_null("../SpellProgress") as SpellProgress
+
+func _refresh_dev_tools() -> void:
+	var wallet := Run.wallet()
+	var progress := _dev_progress()
+	_gold_set.disabled = wallet == null
+	_token_set.disabled = progress == null
+	_gold_input.editable = wallet != null
+	_token_input.editable = progress != null
+	if wallet != null:
+		_gold_input.set_value_no_signal(wallet.balance())
+	if progress != null:
+		_token_input.set_value_no_signal(progress.upgrade_tokens())
+
+func _set_dev_gold() -> void:
+	var wallet := Run.wallet()
+	if wallet == null:
+		return
+	_gold_input.apply() # Commit text even when Set is clicked before Enter.
+	wallet.set_balance(int(_gold_input.value))
+	_gold_input.set_value_no_signal(wallet.balance())
+	_dev_status.text = "Gold set to %d." % wallet.balance()
+
+func _set_dev_tokens() -> void:
+	var progress := _dev_progress()
+	if progress == null:
+		return
+	_token_input.apply()
+	progress.set_upgrade_tokens(int(_token_input.value))
+	_token_input.set_value_no_signal(progress.upgrade_tokens())
+	_dev_status.text = "Upgrade tokens set to %d." % progress.upgrade_tokens()
