@@ -10,9 +10,10 @@ func _ready() -> void:
  night.color = NIGHT
  var terrain := get_parent().get_node("Terrain") as TerrainMap
  var cells := {}
- for y in range(-12,13):
-  for x in range(-16,17):
-   if abs(x)==16 or abs(y)==12:cells[Vector2i(x,y)]=TerrainTypes.OBSTACLE
+ for y in range(-18, 19):
+  for x in range(-24, 25):
+   if absi(x) == 24 or absi(y) == 18:
+    cells[Vector2i(x, y)] = TerrainTypes.OBSTACLE
  terrain.set_cells(cells)
  var mat := ShaderMaterial.new()
  mat.shader = GROUND_SHADER

@@ -792,3 +792,12 @@ grass fill. The reference informed the edge and wall placement.
 GangU also samples the same front-wall atlas along the coastal cliffs.
 The coast shader narrows and darkens side faces and shades the lip to match
 the adjoining ground material.
+
+### Forest raptor
+
+`raptor.png` is copied directly from SpriteU's `out/raptor/raptor-sheet.png`
+at `00d8ba5`. The atlas uses 120 × 104 cells and separate down, up, left, and
+right rows. `data/sprites/raptor_frames.tres` uses the corresponding SpriteU
+timings for idle, walk, run, bite, and tail whip, with shorter timings for
+combat. The dash bite starts at the snap frame. Both raptor sizes share
+the atlas. The roar and eat rows are available in the source sheet.

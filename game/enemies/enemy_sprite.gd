@@ -29,7 +29,8 @@ const HURT_INTERRUPTS: Array[StringName] = [&"", &"attack", &"hurt"]
 ## #476: 8-way sheets (the wolf art) carry one variant per animation per
 ## screen direction: idle_s/idle_se/idle_e/idle_ne/idle_n/idle_nw/idle_w/
 ## idle_sw, and the same suffixes for walk/attack/hurt/death/telegraph/
-## pounce. When idle_s exists the sprite plays the variant for the body's
+## pounce. Four-way sheets omit the diagonal rows. When idle_s exists
+## the sprite plays the variant for the body's
 ## travel direction and never mirrors; sheets without variants keep the
 ## flip_h behaviour above. Suffix for an octant of Vector2.angle().
 const DIR_SUFFIXES: Array[StringName] = [&"e", &"se", &"s", &"sw", &"w", &"nw", &"n", &"ne"]
@@ -51,10 +52,13 @@ var _is_corpse: bool = false
 ## carries directional variants.
 var _facing: Vector2 = Vector2.RIGHT
 var _directional: bool = false
+var _octant_stride := 1
 
 func _ready() -> void:
 	animation_finished.connect(_on_animation_finished)
 	_directional = sprite_frames != null and sprite_frames.has_animation(&"idle_s")
+	if _directional and not sprite_frames.has_animation(&"idle_se"):
+		_octant_stride = 2
 	if _is_corpse:
 		play(_variant(&"death"))
 		return
@@ -95,7 +99,7 @@ func set_glow(on: bool) -> void:
 func _variant(base: StringName) -> StringName:
 	if not _directional or sprite_frames == null:
 		return base
-	var octant := int(round(_facing.angle() / (PI / 4.0))) & 7
+	var octant := (roundi(_facing.angle() / (PI / 4.0 * _octant_stride)) * _octant_stride) & 7
 	var name := StringName("%s_%s" % [base, DIR_SUFFIXES[octant]])
 	return name if sprite_frames.has_animation(name) else base
 
@@ -156,6 +160,9 @@ func _on_animation_finished() -> void:
 ## frees itself, so the Enemy can keep its free-on-death contract (#5/#110).
 ## Deferred add (D14) into `parent` (the area), like the combat effects.
 static func spawn_corpse(src: EnemySprite, parent: Node) -> EnemySprite:
+	var death := src._variant(&"death")
+	if src.sprite_frames == null or not src.sprite_frames.has_animation(death):
+		return null
 	var c := EnemySprite.new()
 	c._is_corpse = true
 	c._facing = src._facing
@@ -168,7 +175,7 @@ static func spawn_corpse(src: EnemySprite, parent: Node) -> EnemySprite:
 	c.scale = src.global_scale
 	c.position = src.global_position
 	c.z_index = src.z_index
-	c.animation = src._variant(&"death")
+	c.animation = death
 	c.add_to_group(&"enemy_corpses")
 	parent.call_deferred("add_child", c)
 	return c
