@@ -3,7 +3,7 @@ render_mode unshaded;
 
 uniform vec2 vision_origin;
 uniform float clear_radius = 110.0;
-uniform float sight_radius = 250.0;
+uniform float sight_radius = 300.0;
 
 varying vec2 local_position;
 
