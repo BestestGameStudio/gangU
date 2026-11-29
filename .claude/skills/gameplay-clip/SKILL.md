@@ -24,6 +24,7 @@ python3 .claude/skills/gameplay-clip/scripts/moments.py $GANGU_PLAY_DIR/timeline
 The driver appends one line per step to `timeline.jsonl` (`video_s`, hp, boss_hp, arena_state). `moments.py`
 prints the video timestamps of: boss fight start, phase 2 start, BOSS KILLED, player deaths and fight resets.
 The timeline resets only if you delete it; delete it before a new recording so times match the new run.avi.
+Fight time starts at the end of the step that crosses the seal; speedruns keep that step short (0.08 s).
 The timeline can drift a few seconds from the video (seen: ~3s in one run, exact in another), so always
 confirm with a contact sheet around the moment and pad cuts by a few seconds.
 

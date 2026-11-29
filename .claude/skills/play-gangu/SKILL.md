@@ -23,6 +23,8 @@ place, add the attempt to the log).
    **Stronger option:** max Water Shot to Tide first (learnings.md section 1, ~30s of game time on the bandit),
    then run `scripts/boss_tide.sh 170 1 350` instead: same fight plus the Tide swarm parked on the possessed
    statue, fired at the purple star, and re-aimed at the general every 2nd beat (fight took ~14s of game time).
+   **Speedrun (record 9.1 s seal -> kill):** opening.sh -> water.sh -> route_speed.sh -> approach.sh -> speed.sh
+   with the record settings (learnings.md section 6).
 4. On the kill boss.sh stops and walks out east ((1350,-960) -> (1700,-960) -> (1980,-600)): scorpions chase you.
 5. If you die: read `$GANGU_PLAY_DIR/boss.log` and the `hits/*.png` screenshots to see what hit you, wait ~5s for
    the respawn, then `opening.sh` (claims Wide Split / Hover, unlocked during the fight), `route.sh`, `boss.sh`.
@@ -57,9 +59,12 @@ nohup xvfb-run -a -s "-screen 0 1920x1080x24" $G --path . --resolution 1920x1080
   `aim_max_hp:N` (with aim_nearest: only targets with HP <= N), `dodge:true` (sidestep out of marked spear lanes
   right before they fire), `quit:true` (finalizes the AVI).
 - `scripts/opening.sh`, `scripts/route.sh`: the opening + upgrades and the route to the seal (see Fast path).
+- `scripts/water.sh`, `route_speed.sh`, `approach.sh`, `speed.sh` (+`speed.py`): the speedrun chain (learnings section 6).
 - `scripts/boss_tide.sh N LOW R`: boss.sh plus the Tide swarm (Water Shot must be maxed). `P2T=<s>` restarts mid phase 2.
 - `scripts/boss.sh N LOW R`: the Sunbound Sovereign fight loop (phase 1 behind the possessed statue + star
   intercepts, phase 2 per-move dodges inside the shrinking bombardment circle). Run it from the seal.
+- An open Tab panel blocks all casting: close it (Tab again) before fighting or casting for unlocks.
+- The cursor is clamped to the window: aims beyond ~576 px horizontally / ~324 px vertically land at the screen edge.
 - Panel clicks (1920x1080): slots LMB (450,217), RMB (450,281), Q (450,344); upgrade cards (852,610), (1162,610).
   A card click sometimes needs a second click; confirm with a screenshot.
 

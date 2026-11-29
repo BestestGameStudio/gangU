@@ -11,7 +11,9 @@
 - Water Shot is maxed to Tide (recipe in section 1), and the **Tide swarm is the strongest boss weapon found**:
   with `scripts/boss_tide.sh` the whole fight took ~14s of game time (Haiku did phase 1, 2400 -> 1758 taking 10
   damage; Opus finished phase 2, 1412 -> 0 taking none). See "Tide swarm tactics" in section 4.
-- Open ideas: a full single-agent run with boss_tide.sh from the start; other areas and bosses.
+- **Speedrun record: 9.1 s seal -> kill** (55.7 s from game start), 53 HP left, by a speedrunning Opus agent over 8
+  attempts. Recipe in section 6.
+- Open ideas: other areas and bosses; a speedrun that consistently gets an east/west host.
 
 ## 1. Leveling up spells
 Upgrades unlock by USING the spell, then must be CLAIMED: Tab -> click the spell's slot -> click the unlocked
@@ -21,6 +23,9 @@ does all of this. Upgrades survive death (they belong to the run), so claim them
   (1162,610), (1472,610). Fire Ball: Split = card 1, Wide Split = card 2. Mana Volley = card 1 on RMB.
   Hover = card 1 on Q. Clicking a card that is not ready does nothing. Single clicks usually work; confirm with
   a screenshot (the claimed card turns gold, the slot name changes).
+- **An open Tab panel silently blocks every cast** (casts don't count toward unlocks either): always close it.
+- If Reservoir fails (the 3 shots did not land within 0.15s) nothing tells you: check `state.json spells` for
+  "Reservoir"/"Tide" and redo it by hand.
 - Casts made before Split Shot is claimed do NOT count toward Wide Split (it shows 0/15 right after claiming).
 
 | Spell (slot) | Base | Upgrade 1 | Upgrade 2 | Upgrade 3 |
@@ -67,6 +72,8 @@ Tricks:
 - **Avoid the terraces** (raised plateaus NE of spawn): their ledges block you except at gaps.
 - East route (`scripts/route.sh`): (1263,1100) -> (1950,1110) -> (1980,300) -> (1980,-200) -> (1650,-550). Kill the
   1-2 imps that trail you at the desert edge with `aim_max_hp: 40` (plain `aim_nearest` picks statues/scorpions).
+- After a death the route from spawn can get stuck on the NE terrace edge near (1312,1052)/(1693,641) between
+  (1263,1100) and (1950,1110). Detour that worked: (1485,867) -> (1290,1080) -> (1263,1140) -> (1600,1150) -> (1950,1130).
 - **Scorpions (500 HP): FOUR of them, one at each diagonal corner of the ring**: NE (978,-1362), SE (978,-558),
   SW (174,-558), NW (174,-1362). They hit for 25-40, their shell blocks normal shots, and when they burrow it is
   an ambush, not a safe window. They also CHASE across the map (one followed a player ~2400px almost to spawn;
@@ -122,8 +129,16 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 - The general in phase 2 IS the possessed statue (`arena.statues[possessed].pos`); it is NOT in `enemies` and no
   enemy has `boss: true`. Aim with `aim_possessed`. Unlabelled `@CharacterBody2D@NNNN` enemies with 500 HP are the
   corner scorpions, not the boss.
-- Ctrl must be held during the Q tap: send `{"keydown":"Ctrl"}` in `events` (events run before taps) and
-  `{"keyup":"Ctrl"}` at the start of the next step. Release Ctrl when the loop ends.
+- Ctrl must be down during the Q tap (`{"keydown":"Ctrl"}` in `events`; events run before taps). It can also stay
+  held for the WHOLE fight: then every Q tap re-aims the swarm (no new shots), and Fire Ball / Mana Volley still
+  cast normally because they have no alternate mode. Release Ctrl when the loop ends.
+- **The cursor cannot leave the window**: aims (and swarm re-aims) further than ~576 world px horizontally or ~324
+  vertically from the player land at the screen edge instead. Keep the target on screen. The phase-2 general
+  spawns at (576,-1411): be within ~300px vertically of it when phase 2 starts, or the swarm arrives late.
+- **A parked swarm makes the host permanent**: the purple star spawns at host+(0,-20), right inside a swarm parked on
+  the host, so it is intercepted on its first frame and the boss is re-stunned on the same statue every time.
+- **Shots parked before the fight hit statues** as soon as the fight starts (a stray orb broke into Statue04): park
+  the pre-fight swarm at the ring centre, away from statues, and re-aim it onto the host on the first beat.
 - Restarting a fight loop mid-phase-2: pass `P2T=<seconds of phase 2 so far>` so the sandstorm circle is right
   (boss.sh and boss_tide.sh otherwise assume phase 2 just started).
 
@@ -156,6 +171,10 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 - state.json `spells` = the equipped spell names per slot (e.g. "Fire Ball Split Wide"); use it to confirm claims.
 - `boss.sh` resets its own files (p2t, lockang, blocked, last) at the start of each run; older copies did not, so
   the phase-2 safe circle started half-closed on the next attempt.
+- `pgrep -f Godot_v4.5.1` inside `bash -c` matches its own command line; match
+  `"Godot_v4.5.1-stable_linux.x86_64 --path"` when waiting for another game to exit.
+- Fight time in `moments.py` starts at the end of the step that crosses the seal radius (135px): make the final
+  step onto the seal short (`ENTER_S=0.08` in speed.sh) when timing a speedrun.
 - Recordings are big: ~4.8 GB for 285 s at 1080p. `timeline.jsonl` (video time, hp, pos, boss state per step)
   sits next to run.avi; use the `gameplay-clip` skill to cut clips.
 - Quit with `{"quit":true}` to finalize the AVI; a killed Godot leaves no index (`ffmpeg -fflags +genpts` recovers it).
@@ -183,4 +202,28 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 | Verify run (host 01, N) | died in phase 1 | cause unknown (no hit logging yet); SW scorpion was missing from the avoid list |
 | Haiku test 1 (host 11, NW) | died at 1961, phase 1 | same corner host; cause unknown (no hit logging yet -> added) |
 | Haiku test 2 (host 01, N) | **WIN** (12 HP left) | cardinal host; won even without Wide Split |
+| Speedrun 1-8 (Opus) | 18.1, 11.3, 12.0, 9.5, died, 10.2, 12.2, **9.1 s** | see section 6 |
 | Tide swarm run (Haiku -> Opus, host 10, W) | **WIN** (72 HP left, ~14s fight) | Haiku: swarm parked on the host in phase 1; stopped mid phase 2 (its re-aim waited for a "boss" enemy that never exists); Opus took over and re-aimed every 2nd beat |
+
+## 6. Speedrun (fight time = stepping on the seal -> boss HP 0, game time)
+Record **9.1 s** (phase 1 2.5 s, phase 2 6.6 s, 53 HP left). Recipe, all scripts in `scripts/`:
+1. `opening.sh` (imps, Split Shot, Mana Volley).
+2. `water.sh`: Hover (redirect pairs on the bandit), Reservoir (park point computed from live positions, Ctrl+Q),
+   Tide (cast Q ~2.2s), verifies Tide and retries the claim. Ready ~29 s into the run.
+3. `route_speed.sh`: the east route holding Fire Ball + Mana Volley so Wide Split casts keep counting (panel closed!).
+4. `approach.sh`: claims Wide Split (casting more if not ready), walks (1100,-1060) -> (720,-1000) holding Q aimed at
+   the ring centre (576,-985), stands 1 s: 10 Tide shots parked at the centre, just outside the 135px seal radius.
+5. `NOEXIT=1 ENTER_S=0.08 FAN_STILL=1 FAN_R=340 CLEAVE_R=270 TRANS=240 scripts/speed.sh 80 1 220` (background):
+   - 0.08 s step onto the seal + Ctrl keydown; Ctrl stays held; every beat holds LMB+RMB, taps Q, `aim_possessed`.
+   - Phase 1: stand 530px behind the host (hazard list + dodge); the swarm sits on the host, so the star is caught
+     on spawn and the host never changes. Once `(boss_hp-1800)/240 < distance_to_(576,-1150)/320`, walk to
+     (576,-1150) so the general's phase-2 spawn (576,-1411) is on screen.
+   - Phase 2: orbit R=220 inside the sandstorm circle, re-aim every beat (~240 DPS: 10 shots x 12 per 0.5 s).
+     Spear Fan: stand still while it aims, then 15 deg off the locked aim at >=340. Cleave: dodge to 270.
+     Skyfall / Triple Dash / Shield Rush: boss.sh's dodges.
+   - NOEXIT skips the walk out (fight clock only). Drop it for a normal run: scorpions arrive right after the kill.
+- Host statue is the biggest variance: east/west hosts gave 9.1-9.5 s, south hosts 12+ s or a death.
+- Did NOT help: fan dodge at 450 (general goes off screen, swarm late); fan dodge at 280-340 without FAN_STILL (hit
+  several times, 15 deg is marginal under ~400px); not re-aiming while the general is off screen (P2VIS: worse, a
+  partial re-aim toward the screen edge still helps); walking toward the bandit early in the opening (Fishy hooks
+  you, cost a run). PRESEND (send the swarm to the phase-2 spawn early) is implemented but untested (~0.25 s).
