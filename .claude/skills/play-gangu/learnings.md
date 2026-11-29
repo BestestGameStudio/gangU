@@ -8,8 +8,10 @@
   (Desert squad, all 4 scorpions, opening aim, panel details, boss.sh fixes).
 - Second skill test: a fresh HAIKU agent won on attempt 2 (12 HP left, 38s fight) with the scripts as written.
 - Biggest remaining variance: which statue the boss possesses first (see "Which host" in section 4).
-- Water Shot is maxed to Tide by a fresh agent (recipe in section 1). Open ideas: test Tide in the boss fight
-  (pre-parked shots on the possessed statue / long-range star intercepts); explore other areas and bosses.
+- Water Shot is maxed to Tide (recipe in section 1), and the **Tide swarm is the strongest boss weapon found**:
+  with `scripts/boss_tide.sh` the whole fight took ~14s of game time (Haiku did phase 1, 2400 -> 1758 taking 10
+  damage; Opus finished phase 2, 1412 -> 0 taking none). See "Tide swarm tactics" in section 4.
+- Open ideas: a full single-agent run with boss_tide.sh from the start; other areas and bosses.
 
 ## 1. Leveling up spells
 Upgrades unlock by USING the spell, then must be CLAIMED: Tab -> click the spell's slot -> click the unlocked
@@ -46,9 +48,10 @@ Tricks:
      `{"secs":0.1,"events":[{"keyup":"Ctrl"}]}` -> 3 x 12 hit together, 1/1. Claim card 2 (1162,610).
   4. Tide: just cast Water Shot 5 more times (kite away from Fishy while doing it). Claim card 3 (1472,610).
   - Fishy hooks you in on every step near it, and Tab does not pause: claim cards with nothing next to you.
-- **Tide in practice:** ~25-30 DPS per target (10 parked shots did NOT stack damage), trees/props destroy the whole
-  swarm, re-aim has no cooldown. Below Wide Split's 100 per cast, so not needed for the boss; useful for long-range
-  star intercepts (1280px) or pre-parking shots on the possessed statue. Untested against the boss.
+- **Tide in practice:** shots never expire (a parked orb was still there 210s later; they only vanish on a hit, on a
+  tree/prop, or when an 11th shot pushes the oldest out). Re-aim (Ctrl+Q) has no cooldown. Against a single small
+  enemy it measured only ~25-30 DPS, but against the boss it is the best weapon by far when you KEEP RE-AIMING it
+  (see section 4, "Tide swarm tactics").
 - Mana Volley has the best range for chip damage (560), Water Shot the longest reach (1280).
 - Hold all three casts at once whenever a fight starts: there is no reason to leave a spell idle.
 
@@ -110,6 +113,20 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 | Skyfall | jumps and lands where you stood at lock | long diagonal run away (sideways AND outward) |
 | Shield Plant | plants a shield that regenerates the general ("SHIELD REGENERATING") | keep up damage |
 
+### Tide swarm tactics (`scripts/boss_tide.sh`; needs Water Shot maxed to Tide)
+- Phase 1: from the safe spot, hold Q at the possessed statue: the shots park on it and keep hitting. When the purple
+  star flies, Ctrl+Q the whole swarm onto the star (intercept + stun). When the host changes, Ctrl+Q onto the new host.
+- Phase 2: **re-aim the swarm onto the general every 2nd beat** (Ctrl down + tap Q with `aim_possessed`, release Ctrl
+  on the next beat), keep LMB+RMB+Q held otherwise, and dodge exactly as boss.sh does. Re-aiming roughly tripled
+  damage: 90-130 per 0.25-0.3s beat vs ~30 when the swarm was left where phase 1 parked it.
+- The general in phase 2 IS the possessed statue (`arena.statues[possessed].pos`); it is NOT in `enemies` and no
+  enemy has `boss: true`. Aim with `aim_possessed`. Unlabelled `@CharacterBody2D@NNNN` enemies with 500 HP are the
+  corner scorpions, not the boss.
+- Ctrl must be held during the Q tap: send `{"keydown":"Ctrl"}` in `events` (events run before taps) and
+  `{"keyup":"Ctrl"}` at the start of the next step. Release Ctrl when the loop ends.
+- Restarting a fight loop mid-phase-2: pass `P2T=<seconds of phase 2 so far>` so the sandstorm circle is right
+  (boss.sh and boss_tide.sh otherwise assume phase 2 just started).
+
 - **Sandstorm bombardment**: from the start of phase 2 a safe circle shrinks from r=500 to r=88 around the arena
   CENTER over ~45s; outside it you take 12 per pulse. Late in the fight stay near the center. Ignoring it killed
   the 152-HP-left attempt.
@@ -166,3 +183,4 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 | Verify run (host 01, N) | died in phase 1 | cause unknown (no hit logging yet); SW scorpion was missing from the avoid list |
 | Haiku test 1 (host 11, NW) | died at 1961, phase 1 | same corner host; cause unknown (no hit logging yet -> added) |
 | Haiku test 2 (host 01, N) | **WIN** (12 HP left) | cardinal host; won even without Wide Split |
+| Tide swarm run (Haiku -> Opus, host 10, W) | **WIN** (72 HP left, ~14s fight) | Haiku: swarm parked on the host in phase 1; stopped mid phase 2 (its re-aim waited for a "boss" enemy that never exists); Opus took over and re-aimed every 2nd beat |

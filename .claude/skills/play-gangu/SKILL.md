@@ -20,6 +20,9 @@ place, add the attempt to the log).
    `nohup scripts/boss.sh 170 1 350 > $GANGU_PLAY_DIR/boss.out 2>&1 &`, then poll `tail -3 $GANGU_PLAY_DIR/boss.out`
    every few minutes. Phase 1 behind the gold (possessed) statue + purple-star intercepts, phase 2 per-move dodges
    inside the shrinking sandstorm circle; avoids the 4 corner scorpions and the Desert squad.
+   **Stronger option:** max Water Shot to Tide first (learnings.md section 1, ~30s of game time on the bandit),
+   then run `scripts/boss_tide.sh 170 1 350` instead: same fight plus the Tide swarm parked on the possessed
+   statue, fired at the purple star, and re-aimed at the general every 2nd beat (fight took ~14s of game time).
 4. On the kill boss.sh stops and walks out east ((1350,-960) -> (1700,-960) -> (1980,-600)): scorpions chase you.
 5. If you die: read `$GANGU_PLAY_DIR/boss.log` and the `hits/*.png` screenshots to see what hit you, wait ~5s for
    the respawn, then `opening.sh` (claims Wide Split / Hover, unlocked during the fight), `route.sh`, `boss.sh`.
@@ -54,6 +57,7 @@ nohup xvfb-run -a -s "-screen 0 1920x1080x24" $G --path . --resolution 1920x1080
   `aim_max_hp:N` (with aim_nearest: only targets with HP <= N), `dodge:true` (sidestep out of marked spear lanes
   right before they fire), `quit:true` (finalizes the AVI).
 - `scripts/opening.sh`, `scripts/route.sh`: the opening + upgrades and the route to the seal (see Fast path).
+- `scripts/boss_tide.sh N LOW R`: boss.sh plus the Tide swarm (Water Shot must be maxed). `P2T=<s>` restarts mid phase 2.
 - `scripts/boss.sh N LOW R`: the Sunbound Sovereign fight loop (phase 1 behind the possessed statue + star
   intercepts, phase 2 per-move dodges inside the shrinking bombardment circle). Run it from the seal.
 - Panel clicks (1920x1080): slots LMB (450,217), RMB (450,281), Q (450,344); upgrade cards (852,610), (1162,610).

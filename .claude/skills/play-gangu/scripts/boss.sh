@@ -8,6 +8,8 @@
 P=${GANGU_PLAY_DIR:-/tmp/gangu-play}
 N=${1:-40}; LOW=${2:-1}; R=${3:-340}
 echo 1 > $P/side; rm -f $P/p2t $P/lockang $P/blocked $P/last $P/prev_hp; mkdir -p $P/hits
+# restarting in the middle of phase 2: pass the elapsed phase-2 seconds so the sandstorm circle is right
+[ -n "$P2T" ] && echo $P2T > $P/p2t
 for i in $(seq 1 $N); do
   c=$(python3 - "$P" "$R" <<'PY'
 import json,math,sys
