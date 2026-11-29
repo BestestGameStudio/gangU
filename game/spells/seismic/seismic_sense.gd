@@ -6,7 +6,10 @@ var spell: Spell
 var caster: SpellCaster
 var _age := 0.0
 var _contacted: Dictionary = {}
+var _field: ColorRect
 const RIPPLE: Texture2D = preload("res://assets/sprites/seismic/ripple.png")
+const FIELD_SHADER := preload("res://game/spells/seismic/seismic_field.gdshader")
+const FIELD_FADE_SECONDS := 0.3
 static var _inner_wave: ImageTexture
 const INNER_WAVE_SECONDS := 2.4
 const INNER_WAVE_INTERVAL := 0.6
@@ -47,15 +50,32 @@ func current_radius() -> float:
 static func spawn(owner_caster: SpellCaster, data: Spell) -> SeismicSense:
 	var effect := SeismicSense.new()
 	effect.spell = data; effect.caster = owner_caster
-	owner_caster.get_tree().current_scene.add_child(effect)
-	effect.add_to_group("seismic_effects")
-	effect.global_position = owner_caster.global_position
 	effect.z_index = 1500
 	var unlit := CanvasItemMaterial.new()
 	unlit.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	effect.material = unlit
 	effect.visibility_layer = owner_caster.visibility_layer
+	owner_caster.get_tree().current_scene.add_child(effect)
+	effect.add_to_group("seismic_effects")
+	effect.global_position = owner_caster.global_position
 	return effect
+
+func _ready() -> void:
+	var field_material := ShaderMaterial.new()
+	field_material.shader = FIELD_SHADER
+	_field = ColorRect.new()
+	_field.material = field_material
+	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_field.z_index = -1
+	_field.visibility_layer = visibility_layer
+	_field.hide()
+	# Copy the composed world after earlier screen effects and before the ripples.
+	var screen_copy := BackBufferCopy.new()
+	screen_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	screen_copy.show_behind_parent = true
+	screen_copy.visibility_layer = visibility_layer
+	_field.add_child(screen_copy)
+	add_child(_field, false, Node.INTERNAL_MODE_BACK)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(caster) or not caster._owner_alive():
@@ -63,6 +83,10 @@ func _process(delta: float) -> void:
 	var previous_age := _age
 	_age += delta
 	var radius := current_radius()
+	_field.position = Vector2.ONE * -radius
+	_field.size = Vector2.ONE * (2.0 * radius)
+	_field.self_modulate.a = clampf((pulse_duration() - _age) / FIELD_FADE_SECONDS, 0.0, 1.0)
+	_field.visible = radius > 0.0 and _age < pulse_duration()
 	if previous_age < spell.seismic_expand_seconds:
 		for node in get_tree().get_nodes_in_group("enemies"):
 			var enemy := node as Enemy
