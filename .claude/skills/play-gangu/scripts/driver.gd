@@ -98,6 +98,8 @@ func _nearest_enemy(p: Node2D) -> Node2D:
 			continue
 		if is_instance_valid(e) and e.get("hp") != null and int(e.get("hp")) <= 0:
 			continue
+		if is_instance_valid(e) and cmd.has("aim_max_hp") and e.get("hp") != null and int(e.get("hp")) > int(cmd.aim_max_hp):
+			continue
 		if is_instance_valid(e) and e.is_inside_tree() and e.visible and (best == null or p.global_position.distance_to(e.global_position) < p.global_position.distance_to(best.global_position)):
 			best = e
 	return best
@@ -153,12 +155,14 @@ func _write_state() -> void:
 		st["area"] = str(al.current_area.name)
 	var en := []
 	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and str(e.name).begins_with("Statue"):
+			continue
 		if is_instance_valid(e) and e.is_inside_tree() and e.visible and p != null:
 			var d := p.global_position.distance_to(e.global_position)
 			if d < 1400:
 				en.append({"n": str(e.name), "pos": [roundi(e.global_position.x), roundi(e.global_position.y)], "hp": e.get("hp"), "d": roundi(d), "boss": e.is_in_group("boss")})
 	en.sort_custom(func(a, b): return a.d < b.d)
-	st["enemies"] = en.slice(0, 8)
+	st["enemies"] = en.slice(0, 12)
 	var gates := []
 	for g in get_nodes_in_group("gates"):
 		if is_instance_valid(g) and g.is_inside_tree() and g.is_visible_in_tree():
@@ -184,7 +188,7 @@ func _write_state() -> void:
 	var tl := FileAccess.open(DIR + "timeline.jsonl", FileAccess.READ_WRITE if FileAccess.file_exists(DIR + "timeline.jsonl") else FileAccess.WRITE)
 	tl.seek_end()
 	var a = st.get("arena")
-	tl.store_line(JSON.stringify({"seq": seq, "video_s": st["video_s"], "hp": st.get("hp", [0])[0], "boss_hp": a.get("boss_hp") if a else null, "arena_state": a.get("state") if a else null}))
+	tl.store_line(JSON.stringify({"seq": seq, "video_s": st["video_s"], "hp": st.get("hp", [0])[0], "pos": st.get("player"), "boss_hp": a.get("boss_hp") if a else null, "arena_state": a.get("state") if a else null}))
 	tl.close()
 
 func _wait_for_cmd() -> void:

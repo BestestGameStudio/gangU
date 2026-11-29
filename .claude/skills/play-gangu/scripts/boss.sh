@@ -1,7 +1,7 @@
 #!/bin/bash
 P=${GANGU_PLAY_DIR:-/tmp/gangu-play}
 N=${1:-40}; LOW=${2:-1}; R=${3:-340}
-echo 1 > $P/side
+echo 1 > $P/side; rm -f $P/p2t $P/lockang $P/blocked $P/last
 for i in $(seq 1 $N); do
   c=$(python3 - "$P" "$R" <<'PY'
 import json,math,sys
@@ -13,15 +13,24 @@ fire=["spell_slot_1","spell_slot_2","spell_slot_3"]
 if str(a.get("state"))!="5":
     if d.get("star"):
         print(json.dumps({"secs":0.3,"aim_star":True,"move":[0,0],"hold":["spell_slot_2","spell_slot_1"]})); sys.exit()
-    sts=a.get("statues",[]); scorps=[e["pos"] for e in d.get("enemies",[]) if (e.get("hp") or 0)>=300 and not e["n"].startswith("Statue")]
+    sts=a.get("statues",[]); scorps=[e["pos"] for e in d.get("enemies",[]) if ((e.get("hp") or 0)>=300 or e["n"].startswith("Member")) and not e["n"].startswith("Statue")]+[[-233,-960],[978,-558],[978,-1362],[174,-1362],[174,-558]]
     def spot(sp):
         v=(sp[0]-C[0],sp[1]-C[1]); l=math.hypot(*v) or 1
         return (C[0]+v[0]/l*530, C[1]+v[1]/l*530)
     gp=g[0] if g else [C[0]+400,C[1]]
-    cands=sorted([spot(s_["pos"]) for s_ in sts], key=lambda q: math.hypot(q[0]-gp[0],q[1]-gp[1]))
+    import os
+    bl=json.load(open(P+"/blocked")) if os.path.exists(P+"/blocked") else []
+    last=json.load(open(P+"/last")) if os.path.exists(P+"/last") else None
+    if last and math.hypot(last["goal"][0]-me[0],last["goal"][1]-me[1])>70 and math.hypot(last["me"][0]-me[0],last["me"][1]-me[1])<20 and not a.get("lanes_soon"):
+        last["stuck"]=last.get("stuck",0)+1
+        if last["stuck"]>=2: bl.append(last["goal"]); json.dump(bl,open(P+"/blocked","w"))
+    cands=sorted([spot(s_["pos"]) for s_ in sts if not s_["broken"]], key=lambda q: math.hypot(q[0]-gp[0],q[1]-gp[1]))
+    cands=[q for q in cands if all(math.hypot(q[0]-b[0],q[1]-b[1])>40 for b in bl)]
     goal=cands[0] if cands else spot(gp)
     for q in cands:
         if all(math.hypot(q[0]-z[0],q[1]-z[1])>300 for z in scorps): goal=q; break
+    st_=last.get("stuck",0) if (last and list(last["goal"])==[round(goal[0]),round(goal[1])] and math.hypot(last["me"][0]-me[0],last["me"][1]-me[1])<20) else 0
+    json.dump({"goal":[round(goal[0]),round(goal[1])],"me":me,"stuck":st_},open(P+"/last","w"))
     print(json.dumps({"secs":0.4,"goto":[round(goal[0]),round(goal[1])],"dodge":True,"aim_possessed":True,"hold":fire})); sys.exit()
 if not g:
     print(json.dumps({"secs":0.3,"move":[0,0]})); sys.exit()

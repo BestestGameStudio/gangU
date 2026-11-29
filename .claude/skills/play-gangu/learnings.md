@@ -4,12 +4,21 @@
 - The desert boss **Sunbound Sovereign (2400 HP) is beaten**: attempt 7 took it 2400 -> 0 with 26 HP left,
   using `scripts/boss.sh` as committed. Earlier attempts died at 1651, 1210, 457, 152 and 1061 HP left.
 - Fastest reliable run: opening upgrades (sections 1-2) -> east route (section 3) -> seal -> `boss.sh` (section 4).
+- Skill test: a fresh agent with only this skill also won (attempt 4, 16 HP left). Its feedback is folded in here
+  (Desert squad, all 4 scorpions, opening aim, panel details, boss.sh fixes).
+- Biggest remaining variance: which statue the boss possesses first. North/south hosts sit between two scorpions,
+  west hosts next to the Desert squad; east hosts were the easiest.
 - Open ideas: max Water Shot (Reservoir needs Ctrl releases, Tide after that); explore other areas/bosses.
 
 ## 1. Leveling up spells
 Upgrades unlock by USING the spell, then must be CLAIMED: Tab -> click the spell's slot -> click the unlocked
-card (sometimes needs a second click). A green arrow on a slot icon = an upgrade is ready but unclaimed.
-Upgrades survive death (they belong to the run), so claim them as soon as they unlock.
+card -> Tab again to close. A green arrow on a slot icon = an upgrade is ready but unclaimed. `scripts/opening.sh`
+does all of this. Upgrades survive death (they belong to the run), so claim them as soon as they unlock.
+- Panel positions (1920x1080): slots LMB (450,217), RMB (450,281), Q (450,344); cards 1/2/3 at (852,610),
+  (1162,610), (1472,610). Fire Ball: Split = card 1, Wide Split = card 2. Mana Volley = card 1 on RMB.
+  Hover = card 1 on Q. Clicking a card that is not ready does nothing. Single clicks usually work; confirm with
+  a screenshot (the claimed card turns gold, the slot name changes).
+- Casts made before Split Shot is claimed do NOT count toward Wide Split (it shows 0/15 right after claiming).
 
 | Spell (slot) | Base | Upgrade 1 | Upgrade 2 | Upgrade 3 |
 |---|---|---|---|---|
@@ -19,8 +28,9 @@ Upgrades survive death (they belong to the run), so claim them as soon as they u
 | Hook Shot (E) | dropped by the bandit west of spawn; auto-equips to E | | | |
 
 Tricks:
-- **Opening (0 damage, ~13s):** stand at spawn and hold LMB+RMB+Q at the 3 imps that run at you. They die and
-  Fire Ball + Mana Shot both reach their first unlock. Claim both before moving on.
+- **Opening (0 damage, ~13s, `scripts/opening.sh`):** stand at spawn and hold LMB+RMB+Q at the 3 imps that run at
+  you. They die in ~6s; keep casting at empty ground (NOT `aim_nearest`, which then moves on to Fishy, statues or
+  scorpions) until Fire Ball has 10 casts. Use `aim_max_hp: 40` to restrict aiming to imps.
 - **Wide Split** unlocks naturally during the first boss attempt (lots of casts). Claim it after the first death
   if you did not have it yet; it is the biggest damage jump.
 - **Redirect practice for Hover:** fire Q off to the side of the bandit, release, then press Q again ~0.25s later
@@ -38,10 +48,14 @@ Tricks:
 ## 3. Route to the desert boss (and what to avoid)
 - **Avoid the Abandoned Village** (north of spawn, ~x 0..700, y 300..700): 6+ imp ambush.
 - **Avoid the terraces** (raised plateaus NE of spawn): their ledges block you except at gaps.
-- East route: (1263,1100) -> (1950,1110) -> (1980,300) -> (1980,-200) -> (1650,-550). Kill the 1-2 imps that
-  trail you at the desert edge before entering the ring.
-- **Scorpions (500 HP)** sit just outside the ring (SE ~(978,-558), N ~(978,-1362)). They hit for 25-40, their shell
-  blocks normal shots, and when they burrow it is an ambush, not a safe window. Don't fight them, don't idle near them.
+- East route (`scripts/route.sh`): (1263,1100) -> (1950,1110) -> (1980,300) -> (1980,-200) -> (1650,-550). Kill the
+  1-2 imps that trail you at the desert edge with `aim_max_hp: 40` (plain `aim_nearest` picks statues/scorpions).
+- **Scorpions (500 HP): FOUR of them, one at each diagonal corner of the ring**: NE (978,-1362), SE (978,-558),
+  SW (174,-558), NW (174,-1362). They hit for 25-40, their shell blocks normal shots, and when they burrow it is
+  an ambush, not a safe window. They also CHASE across the map (one followed a player ~2400px almost to spawn;
+  dashing every 0.7s did not shake it). Don't fight them, don't idle near them, never path through the ring interior.
+- **Desert squad**: 5 members (60 HP each, `Member1`..`Member5`) placed around (-233,-960), just WEST of the ring
+  (godot.log prints "Desert squad placed"). They attack you behind the west statues (Statue09-11).
 - Enter the ring from the east at (1350,-1030), dash to the seal at (576,-960). Standing on it starts the fight.
 
 ## 4. Beating the Sunbound Sovereign
@@ -53,7 +67,10 @@ Tricks:
   ~551. Lanes end at the statues, and statues only see inward (150 deg cone, 60% of ring radius), so nothing
   reaches you there. Standing in the interior cost 30-70 HP every time; behind the statue cost 0.
   At 505px the spears aimed AT that statue still clip you, so stay at ~530.
-- If that spot is within 300px of a scorpion, stand behind the nearest statue that is clear of scorpions instead.
+- If that spot is within 300px of a scorpion or the Desert squad, stand behind the nearest statue that is clear
+  instead. `boss.sh` does this with the fixed hazard positions above (the driver's enemy list is capped, so it
+  also hard-codes them), skips broken statues, and gives up on a spot after 2 beats without progress (the west
+  spots behind Statue10 were unreachable at x~205 in the test run, leaving the player inside the lanes).
 - **The purple star**: after 1-5 volleys the possession flies to another statue as a purple star
   ("INTERCEPT THE PURPLE STAR"). Shoot it with anything (or touch it, 16 dmg): it flies back, its origin is
   re-possessed AND STUNNED -> free damage. Mana Volley at the star is the easiest intercept.
@@ -61,6 +78,9 @@ Tricks:
 ### Phase 2 (1800 -> 0): THE SOVEREIGN AWAKENS
 The general moves and attacks for 18. Each move shows TRACKING -> AIM LOCKED -> RELEASE -> RECOVERING at the top.
 Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside Fire Ball's 420 range).
+
+`p2.move` in state.json: 0 Spear Fan, 1 Triple Dash, 2 Frontal Cleave, 3 Skyfall, 4 Shield Rush, 5 Spear Throw,
+6 Shield Plant.
 
 | Move | What it is | Dodge that worked |
 |---|---|---|
@@ -74,7 +94,9 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 - **Sandstorm bombardment**: from the start of phase 2 a safe circle shrinks from r=500 to r=88 around the arena
   CENTER over ~45s; outside it you take 12 per pulse. Late in the fight stay near the center. Ignoring it killed
   the 152-HP-left attempt.
-- After the kill, **leave the ring**: a scorpion walked into the empty arena and killed the idle player.
+- After the kill, **leave the ring**: a scorpion walked into the empty arena and killed the idle player. Expect
+  ~3 steps right after the kill where movement does nothing (post-kill freeze), and scorpions may chase you out.
+  Unverified: whether the boss stays defeated after you die.
 
 ### Common deaths, in order of how often they happened
 1. Standing in the ring interior in phase 1 (spear lanes).
@@ -87,7 +109,14 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 - The driver boots main.tscn, freezes between steps, writes shot.png + state.json; only played frames are recorded.
 - UI needs REAL input events (Tab, map, clicks): Input.parse_input_event, not action_press.
 - After death the game reloads main: always re-resolve `current_scene`.
-- `aim_nearest` ignores broken statues and dead enemies; in the boss ring use `aim_possessed` / `aim_star`.
+- `aim_nearest` ignores broken statues and dead enemies; add `aim_max_hp` to limit it to weak targets; in the
+  boss ring use `aim_possessed` / `aim_star`.
+- state.json `enemies` = the 12 nearest non-statue enemies (statues are under `arena`). Before this fix statues
+  filled the list and hid scorpions/the squad.
+- `boss.sh` resets its own files (p2t, lockang, blocked, last) at the start of each run; older copies did not, so
+  the phase-2 safe circle started half-closed on the next attempt.
+- Recordings are big: ~4.8 GB for 285 s at 1080p. `timeline.jsonl` (video time, hp, pos, boss state per step)
+  sits next to run.avi; use the `gameplay-clip` skill to cut clips.
 - Quit with `{"quit":true}` to finalize the AVI; a killed Godot leaves no index (`ffmpeg -fflags +genpts` recovers it).
 - Deleting untracked `*.import` files breaks preloads: re-run `--headless --import` before playing. Never commit them.
 - Screen<->world: 1.667 screen px per world px at 1920x1080, player at screen center.
@@ -105,3 +134,6 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 | 5 | died in phase 1 | scorpion next to the phase-1 spot |
 | 6 | died at 1061 | variance; more DPS needed -> claimed Wide Split + Hover |
 | 7 | **WIN** (26 HP left) | the full recipe above |
+| Fresh-agent test 1-3 | 827, 2058, 1856 | west hosts: Desert squad + unreachable spot; NW scorpion near Statue11/12 |
+| Fresh-agent test 4 | **WIN** (16 HP left) | fixed hazard list + stuck detection (now in boss.sh) |
+| Verify run (north host) | died in phase 1 | north host sits between two scorpions: riskiest start |

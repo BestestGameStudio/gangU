@@ -11,13 +11,16 @@ driver notes (5) and an attempt log. Update it after every attempt (keep it a pl
 place, add the attempt to the log).
 
 ## Fast path to the desert boss win
-1. At spawn hold LMB+RMB+Q at the 3 imps (~13s): unlocks Split Shot and Mana Volley. Tab -> claim both.
-2. East route around the village and terraces to the desert; kill trailing imps; avoid scorpions.
-3. Enter from (1350,-1030), dash to the seal at (576,-960), run `scripts/boss.sh 170 1 350`.
-4. Phase 1: behind the gold (possessed) statue, shoot the purple star when it flies; never break statues.
-   Phase 2: dodge per move on AIM LOCKED, stay inside the shrinking sandstorm circle.
-5. If you die, claim Wide Split / Hover at spawn (they unlock during the fight) and go again.
-6. After the kill, walk out of the ring (scorpions wander in).
+1. Launch the game (Setup below), then `scripts/opening.sh`: kills the 3 opening imps and claims Split Shot +
+   Mana Volley. Read `$GANGU_PLAY_DIR/shot.png` to confirm, close the panel with a Tab step.
+2. `scripts/route.sh`: east route around the village and terraces, kills trailing imps, ends on the seal
+   (the fight starts).
+3. `scripts/boss.sh 170 1 350`: phase 1 behind the gold (possessed) statue + purple-star intercepts, phase 2
+   per-move dodges inside the shrinking sandstorm circle. It avoids the 4 corner scorpions and the Desert squad.
+4. After the kill, walk out of the ring right away (scorpions wander in and chase).
+5. If you die: wait ~5s for the respawn, run `scripts/opening.sh` again (it also claims Wide Split / Hover,
+   which unlock during the fight), then `route.sh` and `boss.sh`. Each boss.sh run starts clean.
+6. Expect 1-4 attempts; the first possessed statue matters (east hosts easiest, north/south riskiest).
 
 This is not the scripted showcase (`showcase-video` skill): nothing is teleported or buffed. The game boots
 `main.tscn` normally and is driven only through input actions, real key/mouse events and a warped mouse.
@@ -41,7 +44,9 @@ nohup xvfb-run -a -s "-screen 0 1920x1080x24" $G --path . --resolution 1920x1080
   Then Read `$GANGU_PLAY_DIR/shot.png` to see the screen. Step fields:
   `secs`, `goto:[x,y]` (world) or `move:[dx,dy]`, `aim:[x,y]` | `aim_nearest` | `aim_possessed` | `aim_star`,
   `hold:["spell_slot_1",...]`, `tap:["dash"]`, `events:[{"key":"Tab"},{"click":[sx,sy]},{"keydown":"Ctrl"},{"keyup":"Ctrl"}]`,
-  `dodge:true` (sidestep out of marked spear lanes right before they fire), `quit:true` (finalizes the AVI).
+  `aim_max_hp:N` (with aim_nearest: only targets with HP <= N), `dodge:true` (sidestep out of marked spear lanes
+  right before they fire), `quit:true` (finalizes the AVI).
+- `scripts/opening.sh`, `scripts/route.sh`: the opening + upgrades and the route to the seal (see Fast path).
 - `scripts/boss.sh N LOW R`: the Sunbound Sovereign fight loop (phase 1 behind the possessed statue + star
   intercepts, phase 2 per-move dodges inside the shrinking bombardment circle). Run it from the seal.
 - Panel clicks (1920x1080): slots LMB (450,217), RMB (450,281), Q (450,344); upgrade cards (852,610), (1162,610).
