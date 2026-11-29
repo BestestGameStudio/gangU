@@ -5,8 +5,19 @@ description: Play gangU like a human player (keyboard + mouse input, no cheats) 
 
 # Play gangU (human-style runs)
 
-Read `learnings.md` in this folder FIRST: routes, upgrade unlocks, enemy behaviour, the full desert boss
-recipe and what killed earlier attempts. Append new learnings there after every attempt.
+Read `learnings.md` in this folder FIRST. It is a playbook: spell leveling (section 1), controls and general
+tricks (2), the route and what to avoid (3), the full Sunbound Sovereign recipe with a per-move dodge table (4),
+driver notes (5) and an attempt log. Update it after every attempt (keep it a playbook: fix wrong advice in
+place, add the attempt to the log).
+
+## Fast path to the desert boss win
+1. At spawn hold LMB+RMB+Q at the 3 imps (~13s): unlocks Split Shot and Mana Volley. Tab -> claim both.
+2. East route around the village and terraces to the desert; kill trailing imps; avoid scorpions.
+3. Enter from (1350,-1030), dash to the seal at (576,-960), run `scripts/boss.sh 170 1 350`.
+4. Phase 1: behind the gold (possessed) statue, shoot the purple star when it flies; never break statues.
+   Phase 2: dodge per move on AIM LOCKED, stay inside the shrinking sandstorm circle.
+5. If you die, claim Wide Split / Hover at spawn (they unlock during the fight) and go again.
+6. After the kill, walk out of the ring (scorpions wander in).
 
 This is not the scripted showcase (`showcase-video` skill): nothing is teleported or buffed. The game boots
 `main.tscn` normally and is driven only through input actions, real key/mouse events and a warped mouse.

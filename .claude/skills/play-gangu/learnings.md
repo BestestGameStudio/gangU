@@ -1,89 +1,107 @@
 # gangU play learnings
 
 ## Status (resume here)
-- Goal: beat the desert boss Sunbound Sovereign (2400 HP) with human-style play.
-- BEATEN on attempt 7 (run 5): boss 2400 -> 0 with 26 HP left, using exactly the boss.sh in scripts/.
-  Earlier best before the fixes: 152/2400 (died to the phase-2 bombardment outside the safe circle).
-- After the kill a scorpion walked into the empty arena and killed the idle player: leave the ring right away.
-  Other attempts: 1651, 1210, 865 -> 457, 1061. Phase 1 is reliably cleared without breaking a statue.
-- Fixes added after the best attempt: stay inside the shrinking safe circle in phase 2 (boss.sh tracks it),
-  pick a phase-1 spot >300px from scorpions, Fire Ball Wide Split (x5) + Water Hover claimed for more DPS.
-- Next ideas: claim Wide Split before the first boss attempt; in phase 2 keep the fight near the arena center
-  early so the closing circle never forces you next to the general; maybe max Water Shot (Ctrl releases).
+- The desert boss **Sunbound Sovereign (2400 HP) is beaten**: attempt 7 took it 2400 -> 0 with 26 HP left,
+  using `scripts/boss.sh` as committed. Earlier attempts died at 1651, 1210, 457, 152 and 1061 HP left.
+- Fastest reliable run: opening upgrades (sections 1-2) -> east route (section 3) -> seal -> `boss.sh` (section 4).
+- Open ideas: max Water Shot (Reservoir needs Ctrl releases, Tide after that); explore other areas/bosses.
 
+## 1. Leveling up spells
+Upgrades unlock by USING the spell, then must be CLAIMED: Tab -> click the spell's slot -> click the unlocked
+card (sometimes needs a second click). A green arrow on a slot icon = an upgrade is ready but unclaimed.
+Upgrades survive death (they belong to the run), so claim them as soon as they unlock.
 
-## Setup that works (cloud container)
-- Godot 4.5.1 under `xvfb-run`, `--resolution 1920x1080 --write-movie run.avi --fixed-fps 60 --script scripts/driver.gd`.
-- Driver: boots main.tscn, steps = hold actions / steer to a world point / warp mouse; freezes between steps and
-  writes shot.png + state.json (hp, pos, enemies, area). Only played frames are recorded.
-- UI needs REAL input events (Tab panel, map, clicks): use Input.parse_input_event, not action_press.
-- After death the game reloads main: re-resolve `current_scene`, never cache the scene node.
-- Godot is killed => AVI header not finalized; `ffmpeg -fflags +genpts -i run.avi` still recovers it.
-- Deleting untracked `*.import` files breaks preloads: re-run `--headless --import` before playing.
-- Screen<->world: 1920 px window = 1152 world px => 1.667 screen px per world px, player at screen center.
+| Spell (slot) | Base | Upgrade 1 | Upgrade 2 | Upgrade 3 |
+|---|---|---|---|---|
+| Fire Ball (LMB) | 25 dmg, 1.2s, 420 range | **Split Shot**: 3 fireballs. Unlock: 10 casts | **Wide Split**: 5 fireballs x 20 dmg (100 per cast). Unlock: 15 more casts | none shown |
+| Mana Shot (RMB) | 6 dmg | **Mana Volley**: 3 shots, 0.5s cd, 560 range. Unlock: casts (~10) | no further upgrades | |
+| Water Shot (Q) | 12 dmg, 0.5s, 1280 range; press Q again mid-flight to redirect toward the cursor | **Hover**: shots stop at the aim point for 2s (up to 3), Ctrl+Q launches them. Unlock: 5 REDIRECTED hits | "Hit one enemy with all 3 hovering shots within 0.15s" (park 3, then Ctrl+Q). The spell directory calls this Reservoir | Tide (directory: 20 casts) |
+| Hook Shot (E) | dropped by the bandit west of spawn; auto-equips to E | | | |
 
-## Controls
+Tricks:
+- **Opening (0 damage, ~13s):** stand at spawn and hold LMB+RMB+Q at the 3 imps that run at you. They die and
+  Fire Ball + Mana Shot both reach their first unlock. Claim both before moving on.
+- **Wide Split** unlocks naturally during the first boss attempt (lots of casts). Claim it after the first death
+  if you did not have it yet; it is the biggest damage jump.
+- **Redirect practice for Hover:** fire Q off to the side of the bandit, release, then press Q again ~0.25s later
+  with the cursor on the target. Shooting the boss's purple star seems to count too (Hover unlocked during boss attempts).
+- Mana Volley has the best range for chip damage (560), Water Shot the longest reach (1280).
+- Hold all three casts at once whenever a fight starts: there is no reason to leave a spell idle.
+
+## 2. Controls and general tricks
 - WASD move, Shift dash, LMB/RMB/Q/E/R cast slots 1-5, Space = equipped spell, hold = charge (some spells),
-  Ctrl + cast = alternate (Water Shot: redirects shots in flight), Tab = spells/upgrades (no pause!), M = map.
+  Ctrl + cast = alternate (Water: release hover / redirect), Tab = spells/upgrades, M = map. **Tab does NOT pause.**
+- Trees and props block projectiles. Fishy hid behind a tree and ate ~10 volleys. Get a clear line first.
+- Fishy hooks you in about every 2s: fight it from ~300px with a clear line, dash out after each pull.
+- Death: you respawn at spawn with 100 HP, upgrades kept, world enemies respawn, boss resets to phase 1.
 
-## Strategy
-- UPGRADE FIRST. Upgrades unlock by cast count (Fire Ball: 10 casts -> Split Shot x3; Mana Shot -> Mana Volley x3,
-  0.5s cd, 560 range). Spam all 3 spells at the opening imps: kills them AND unlocks both upgrades in ~13s at 0 damage.
-  Then Tab -> click the spell -> click the unlocked card. Re-check the slot icons: green arrow = still unclaimed.
-- Tab panel does not pause: only open it with no enemies near.
-- Trees and props block projectiles. Fishy hid behind a tree and ate ~10 volleys. Always get a clear line first.
-- Fishy hooks/pulls you in about every 2s; fight it from ~300px with a clear line, dash out after each pull.
-- Bandit drops a "Hook Shot" pickup.
-- Abandoned Village (north of spawn, ~x 0..700, y 300..700) triggers an AMBUSH of 6+ imps: avoid it.
-- Terraces (raised grass plateaus NE of spawn) only open at gaps; their ledges block you. Go around on the far
-  east: (1263,1100) -> (1950,1110) -> (1980,0) -> desert.
-- Desert boss = Sunbound Sanctum statue circle, center ~(576,-960). "Approach the seal" in the middle to start.
-- Desert scorpions (500 HP) hit hard (~40 per hit) and shrug off fireballs. Do not stand still near them; never
-  aim at a fixed point (they move) - use aim_nearest. Clear or lose them BEFORE touching the seal.
-- Scorpions BURROW (invisible) - it is an AMBUSH, not a safe window: they surface under you and hit hard. Died running past burrowed ones at 60 HP. Approach the desert at full HP, keep moving, never path over where they burrowed.
-- Death keeps spell upgrades (unlocked this run); world enemies respawn, you restart at spawn with 100 HP.
-- Water Shot chain (strongest when maxed): Hover needs 5 REDIRECTED hits (fire Q off-target, release, press Q again
-  with cursor on enemy ~0.25s later), then Reservoir (15 casts), Tide (20 casts). Fire Ball: Split (10) -> Wide split (15).
-  Mana Shot -> Mana Volley (no further upgrades). Practice redirects on the bandit from ~400px east (clear line).
-- Hover (Water) -> next needs all 3 hovering shots to hit ONE enemy within 0.15s: park 3 shots around a target,
-  then hold Ctrl + Q to release them together. Driver now supports {"keydown":"Ctrl"} / {"keyup":"Ctrl"} (next run).
-- Bandit's Hook Shot is auto-equipped to E when picked up.
+## 3. Route to the desert boss (and what to avoid)
+- **Avoid the Abandoned Village** (north of spawn, ~x 0..700, y 300..700): 6+ imp ambush.
+- **Avoid the terraces** (raised plateaus NE of spawn): their ledges block you except at gaps.
+- East route: (1263,1100) -> (1950,1110) -> (1980,300) -> (1980,-200) -> (1650,-550). Kill the 1-2 imps that
+  trail you at the desert edge before entering the ring.
+- **Scorpions (500 HP)** sit just outside the ring (SE ~(978,-558), N ~(978,-1362)). They hit for 25-40, their shell
+  blocks normal shots, and when they burrow it is an ambush, not a safe window. Don't fight them, don't idle near them.
+- Enter the ring from the east at (1350,-1030), dash to the seal at (576,-960). Standing on it starts the fight.
 
-## Sunbound Sovereign (desert boss, 2400 HP) - attempt 1 notes
-- Reach it via the east route; slip between the two scorpions (one SE of ring at ~(978,-558), one N at ~(978,-1362))
-  entering from the east at ~(1350,-1030), then go straight to the seal at (576,-960). Standing on the seal starts it.
-- 12 statues on the ring throw spears every ~1.5s along RED MARKED LANES ("Next spears in X s - dodge the marked
-  paths"). Spear = 10 dmg. Lane intersections are death; look at the lanes and stand in a gap, then STAND STILL
-  through the volley. Blind circle-strafing cost 50 HP in ~10s; reading the lanes and parking in a gap cost 0.
-- Only the POSSESSED statue damages the boss (and the first hit stuns it). Other statues just break (90 HP) and
-  do NOT lower the boss bar. Breaking statues is not progress - don't waste the opening on them.
-- aim_nearest is BAD here: broken statues stay in the enemies group (hp 0) and soak the aim. Aim manually.
-- Still unsolved: a reliable tell for which statue is possessed (purple glow was not it / or it had moved).
-  Next time: watch the statue that does NOT throw with the others, or check the arena's possession star visual.
-- Enter at FULL HP with Water maxed (user tip: maxed Water Shot is very strong).
-- CORRECTION (user hint + code): do NOT break statues. Each broken statue buffs phase 2 (damage, speed, heals it).
-- The PURPLE STAR/ORB: after 1-5 volleys the possession flies to another statue as a purple star
-  ("INTERCEPT THE PURPLE STAR"). Shoot it (any projectile) or touch it (16 dmg) -> it returns to its origin,
-  which is re-possessed AND STUNNED -> free damage window. Parked Hover water shots in its path intercept too.
-- Possessed statue = warm gold tint. First hit on it stuns once per host. Phase 2 starts at 75% boss HP (1800).
-- Spears only aim at you if a statue SEES you (150 deg inward cone, within 60% of ring radius). Center is unwatched.
+## 4. Beating the Sunbound Sovereign
+### Phase 1 (2400 -> 1800): statues and the purple star
+- 12 statues on a ring (radius ~413) throw spears every ~1.5s along RED MARKED LANES (10 dmg each).
+- Only the **POSSESSED statue** (warm gold tint) takes boss damage. The first hit on a new host stuns it.
+- **Do NOT break other statues**: each broken one buffs phase 2 (damage, speed, and heals the general).
+- **Best spot: the outer band right BEHIND the possessed statue**, about 530px from the center. The player can go to
+  ~551. Lanes end at the statues, and statues only see inward (150 deg cone, 60% of ring radius), so nothing
+  reaches you there. Standing in the interior cost 30-70 HP every time; behind the statue cost 0.
+  At 505px the spears aimed AT that statue still clip you, so stay at ~530.
+- If that spot is within 300px of a scorpion, stand behind the nearest statue that is clear of scorpions instead.
+- **The purple star**: after 1-5 volleys the possession flies to another statue as a purple star
+  ("INTERCEPT THE PURPLE STAR"). Shoot it with anything (or touch it, 16 dmg): it flies back, its origin is
+  re-possessed AND STUNNED -> free damage. Mana Volley at the star is the easiest intercept.
 
-## Attempt 2 (run 4): phase 1 CLEARED, died in phase 2 at 1651/2400
-- Phase 1 recipe that worked: stand in the outer band directly BEHIND the possessed statue
-  (center + dir*505; statues sit at 0.75*arena radius ~413, player can go to ~R 551). No lane reaches there and
-  no statue sees you. Point-blank fire all 3 spells at the gold statue. When the purple star launches, shoot it
-  (it comes straight back + stun). 2400 -> 1797 with 0 damage taken there (vs 70 dmg standing at the center).
-- Phase 2 (THE SOVEREIGN AWAKENS): general moves, attacks deal 18. Moves: Spear Fan, Triple Dash, Frontal Cleave,
-  Skyfall, Shield Rush, Spear Throw, Shield Plant; tells TRACKING -> AIM LOCKED -> RELEASE -> RECOVERING (top text).
-  Spear Fan = radial fan from the general; gaps widen with distance. Orbiting at 450px avoided it but Fire Ball
-  (420 range) cannot reach -> too little DPS (~30/s). Need: stand ~350, sidestep on AIM LOCKED, unload on RECOVERING.
-- Enter phase 2 with HP to spare: in phase 1 never stand in the interior.
+### Phase 2 (1800 -> 0): THE SOVEREIGN AWAKENS
+The general moves and attacks for 18. Each move shows TRACKING -> AIM LOCKED -> RELEASE -> RECOVERING at the top.
+Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside Fire Ball's 420 range).
 
-## Attempts 3-4 (run 5): boss down to 865, 457, then 152/2400
-- Phase-2 dodges that work (driver shows move + AIM LOCKED): Spear Fan (19 rays, 10 deg apart, +-90 deg) -> step to
-  15 deg off the locked aim at >=500px and hold still; Frontal Cleave reach 245 -> stay >400; Triple Dash / Shield Rush
-  / Spear Throw -> hard sidestep 200+; Skyfall lands where you stood at lock -> long diagonal run away.
-- Phase 1: stand ~530 from center behind the possessed statue (at 505 the spears aimed AT the statue clip you).
-- PHASE 2 BOMBARDMENT: after the start a sand circle shrinks from r=500 to r=88 at the arena CENTER over ~45s;
-  outside it you take 12 per pulse. Late fight = stay near the center, inside the circle. (Killed me at 152 HP left.)
-- Scorpions sit right outside the ring (SE ~(978,-558), N ~(978,-1362)) and kill you if you stand behind a nearby statue in phase 1: pick the nearest statue spot >300px from any scorpion.
+| Move | What it is | Dodge that worked |
+|---|---|---|
+| Spear Fan | 19 spears, 10 deg apart, over +-90 deg from the locked aim | step to **15 deg off** the locked aim at >=500px and **stand still** (backing straight away keeps you on the middle ray; a 30 deg sidestep lands on a ray) |
+| Frontal Cleave | sector, reach 245px, wide | be >400px away |
+| Triple Dash / Shield Rush | charges along the locked line (hit radius 56) | hard sidestep 200px+ |
+| Spear Throw | single aimed spear | sidestep |
+| Skyfall | jumps and lands where you stood at lock | long diagonal run away (sideways AND outward) |
+| Shield Plant | plants a shield that regenerates the general ("SHIELD REGENERATING") | keep up damage |
+
+- **Sandstorm bombardment**: from the start of phase 2 a safe circle shrinks from r=500 to r=88 around the arena
+  CENTER over ~45s; outside it you take 12 per pulse. Late in the fight stay near the center. Ignoring it killed
+  the 152-HP-left attempt.
+- After the kill, **leave the ring**: a scorpion walked into the empty arena and killed the idle player.
+
+### Common deaths, in order of how often they happened
+1. Standing in the ring interior in phase 1 (spear lanes).
+2. Spear Fan while sidestepping or backing straight away.
+3. Bombardment from orbiting outside the shrinking circle.
+4. Scorpions near the phase-1 spot or after the kill.
+
+## 5. Driver and recording notes (cloud container)
+- Godot 4.5.1 under `xvfb-run`, `--resolution 1920x1080 --write-movie run.avi --fixed-fps 60 --script scripts/driver.gd`.
+- The driver boots main.tscn, freezes between steps, writes shot.png + state.json; only played frames are recorded.
+- UI needs REAL input events (Tab, map, clicks): Input.parse_input_event, not action_press.
+- After death the game reloads main: always re-resolve `current_scene`.
+- `aim_nearest` ignores broken statues and dead enemies; in the boss ring use `aim_possessed` / `aim_star`.
+- Quit with `{"quit":true}` to finalize the AVI; a killed Godot leaves no index (`ffmpeg -fflags +genpts` recovers it).
+- Deleting untracked `*.import` files breaks preloads: re-run `--headless --import` before playing. Never commit them.
+- Screen<->world: 1.667 screen px per world px at 1920x1080, player at screen center.
+- Encode clips segment by segment (one big filter graph was OOM-killed); Discord limit 10 MB -> 960p, crf ~30.
+
+## Attempt log
+| Attempt | Result | Lesson |
+|---|---|---|
+| Runs 1-2 | died to Fishy / village ambush | upgrade first, avoid village, clear lines |
+| Run 3 | reached boss, 13 HP, boss untouched | breaking statues is not damage; find the gold one |
+| 1 (run 4) | phase 1 cleared, died at 1651 | stand behind the possessed statue; shoot the star |
+| 2 (run 5) | died at 1210 | sidestepping does not dodge Spear Fan |
+| 3 | 865 -> 457 | 15 deg fan dodge, keep >400 from Cleave, run from Skyfall |
+| 4 | died at 152 | bombardment circle: stay inside it |
+| 5 | died in phase 1 | scorpion next to the phase-1 spot |
+| 6 | died at 1061 | variance; more DPS needed -> claimed Wide Split + Hover |
+| 7 | **WIN** (26 HP left) | the full recipe above |
