@@ -47,6 +47,7 @@ func run() -> void:
  check(is_equal_approx(clock.time_of_day,0.9),"scene did not rewrite shared clock")
  clock.advance(60.0)
  check(is_zero_approx(clock.time_of_day),"shared clock can still advance in forest")
+ await check_raptor_fight(forest, player)
  var exit: ForestPassage=forest.get_node("Return")
  loader._on_forest_passage(exit)
  for i in 5:await process_frame
@@ -56,3 +57,34 @@ func run() -> void:
  main.queue_free()
  for i in 5:await process_frame
  quit(failures)
+
+func check_raptor_fight(forest: Node, player: Player) -> void:
+ var darkness := forest.get_node("RaptorEncounter/Darkness") as Node2D
+ check(not darkness.visible, "gradient is hidden while exploring")
+ Input.action_press(&"move_right")
+ for i in 180:
+  if darkness.visible:break
+  await physics_frame
+ Input.action_release(&"move_right")
+ await process_frame
+ check(darkness.is_visible_in_tree(), "walking starts the fight and shows the gradient")
+
+ var boss: Enemy
+ var pack_count := 0
+ for child in forest.get_children():
+  if child.scene_file_path == "res://game/enemies/bosses/raptor_boss.tscn":
+   boss = child as Enemy
+  elif child.scene_file_path == "res://game/enemies/enemy_raptor.tscn":
+   pack_count += 1
+ check(pack_count == 4, "four small raptors spawn with the boss")
+ check(boss != null, "forest raptor boss spawned")
+ if boss == null:return
+
+ var mat := darkness.material as ShaderMaterial
+ Input.action_press(&"move_right")
+ for i in 12:await physics_frame
+ Input.action_release(&"move_right")
+ await process_frame
+ check(mat.get_shader_parameter("vision_origin").is_equal_approx(darkness.to_local(player.global_position)), "gradient follows the player")
+ boss.apply_damage(boss.hp)
+ check(not darkness.visible, "defeating the boss removes the gradient")
