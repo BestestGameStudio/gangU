@@ -21,7 +21,7 @@ func _init(view: Node2D = null) -> void:
 	_body.draw.connect(_draw_body)
 	add_child(_body, false, Node.INTERNAL_MODE_BACK)
 
-func refresh() -> void:
+func refresh(reveal_age: float) -> void:
 	visible = false
 	if not is_instance_valid(source): return
 	var texture: Texture2D
@@ -59,6 +59,7 @@ func refresh() -> void:
 		shader.set_shader_parameter("frame_uv", Vector4(uv.position.x, uv.position.y, uv.size.x, uv.size.y))
 		shader.set_shader_parameter("frame_size", size)
 		shader.set_shader_parameter("facing", Vector2(-1 if flip_h else 1, -1 if flip_v else 1))
+	_body.material.set_shader_parameter("reveal_age", reveal_age)
 	global_transform = source.global_transform
 	visible = true
 	queue_redraw()
