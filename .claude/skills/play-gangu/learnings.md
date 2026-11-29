@@ -2,7 +2,9 @@
 
 ## Status (resume here)
 - Goal: beat the desert boss Sunbound Sovereign (2400 HP) with human-style play.
-- Best so far: boss at 152/2400 (died to the phase-2 bombardment while orbiting outside the safe circle).
+- BEATEN on attempt 7 (run 5): boss 2400 -> 0 with 26 HP left, using exactly the boss.sh in scripts/.
+  Earlier best before the fixes: 152/2400 (died to the phase-2 bombardment outside the safe circle).
+- After the kill a scorpion walked into the empty arena and killed the idle player: leave the ring right away.
   Other attempts: 1651, 1210, 865 -> 457, 1061. Phase 1 is reliably cleared without breaking a statue.
 - Fixes added after the best attempt: stay inside the shrinking safe circle in phase 2 (boss.sh tracks it),
   pick a phase-1 spot >300px from scorpions, Fire Ball Wide Split (x5) + Water Hover claimed for more DPS.

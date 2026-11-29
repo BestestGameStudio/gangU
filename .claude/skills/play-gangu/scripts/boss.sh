@@ -62,6 +62,6 @@ PY
   python3 -c "
 import json;d=json.load(open('$P/state.json'));a=d.get('arena') or {}
 print('beat',$i,'hp',d['hp'][0],'boss',a.get('boss_hp'),'st',a.get('state'),'p2',d.get('p2'),'star',d.get('star'))
-open('$P/stop','w').write('1' if d['hp'][0]<$LOW or not a or (a.get('boss_hp') or 1)<=0 else '0')"
+open('$P/stop','w').write('1' if d['hp'][0]<$LOW or not a or (a.get('boss_hp') if a.get('boss_hp') is not None else 1)<=0 else '0')"
   [ "$(cat $P/stop)" = "1" ] && break
 done
