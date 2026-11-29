@@ -11,16 +11,21 @@ driver notes (5) and an attempt log. Update it after every attempt (keep it a pl
 place, add the attempt to the log).
 
 ## Fast path to the desert boss win
-1. Launch the game (Setup below), then `scripts/opening.sh`: kills the 3 opening imps and claims Split Shot +
-   Mana Volley. Read `$GANGU_PLAY_DIR/shot.png` to confirm, close the panel with a Tab step.
+1. Launch the game (Setup below), then `scripts/opening.sh`: kills the 3 opening imps, claims Split Shot +
+   Mana Volley (+ Wide Split / Hover when ready), closes the panel and checks the equipped spell names
+   (exit 1 = a claim failed: open Tab and claim by hand, confirm in shot.png).
 2. `scripts/route.sh`: east route around the village and terraces, kills trailing imps, ends on the seal
    (the fight starts).
-3. `scripts/boss.sh 170 1 350`: phase 1 behind the gold (possessed) statue + purple-star intercepts, phase 2
-   per-move dodges inside the shrinking sandstorm circle. It avoids the 4 corner scorpions and the Desert squad.
-4. After the kill, walk out of the ring right away (scorpions wander in and chase).
-5. If you die: wait ~5s for the respawn, run `scripts/opening.sh` again (it also claims Wide Split / Hover,
-   which unlock during the fight), then `route.sh` and `boss.sh`. Each boss.sh run starts clean.
-6. Expect 1-4 attempts; the first possessed statue matters (east hosts easiest, north/south riskiest).
+3. `scripts/boss.sh 170 1 350` IN THE BACKGROUND: each beat is ~10s of wall time (~25 min for 170 beats), e.g.
+   `nohup scripts/boss.sh 170 1 350 > $GANGU_PLAY_DIR/boss.out 2>&1 &`, then poll `tail -3 $GANGU_PLAY_DIR/boss.out`
+   every few minutes. Phase 1 behind the gold (possessed) statue + purple-star intercepts, phase 2 per-move dodges
+   inside the shrinking sandstorm circle; avoids the 4 corner scorpions and the Desert squad.
+4. On the kill boss.sh stops and walks out east ((1350,-960) -> (1700,-960) -> (1980,-600)): scorpions chase you.
+5. If you die: read `$GANGU_PLAY_DIR/boss.log` and the `hits/*.png` screenshots to see what hit you, wait ~5s for
+   the respawn, then `opening.sh` (claims Wide Split / Hover, unlocked during the fight), `route.sh`, `boss.sh`.
+   Each boss.sh run starts clean.
+6. Expect 1-4 attempts; the first possessed statue matters (see learnings.md section 4).
+7. Quit with `scripts/step.sh quit` (waits for Godot to exit so run.avi is finalized).
 
 This is not the scripted showcase (`showcase-video` skill): nothing is teleported or buffed. The game boots
 `main.tscn` normally and is driven only through input actions, real key/mouse events and a warped mouse.

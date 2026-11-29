@@ -150,6 +150,12 @@ func _write_state() -> void:
 	if p != null:
 		st["player"] = [roundi(p.global_position.x), roundi(p.global_position.y)]
 		st["hp"] = [p.get("hp"), p.get("max_hp")]
+		var caster := p.get_node_or_null("SpellCaster")
+		if caster != null and caster.has_method("get_slots"):
+			var names := []
+			for sp in caster.get_slots():
+				names.append(sp.spell_name if sp != null else "")
+			st["spells"] = names
 	var al = scene.get("area_loader") if is_instance_valid(scene) else null
 	if al != null and al.current_area != null:
 		st["area"] = str(al.current_area.name)

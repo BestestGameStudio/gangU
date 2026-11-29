@@ -6,8 +6,8 @@
 - Fastest reliable run: opening upgrades (sections 1-2) -> east route (section 3) -> seal -> `boss.sh` (section 4).
 - Skill test: a fresh agent with only this skill also won (attempt 4, 16 HP left). Its feedback is folded in here
   (Desert squad, all 4 scorpions, opening aim, panel details, boss.sh fixes).
-- Biggest remaining variance: which statue the boss possesses first. North/south hosts sit between two scorpions,
-  west hosts next to the Desert squad; east hosts were the easiest.
+- Second skill test: a fresh HAIKU agent won on attempt 2 (12 HP left, 38s fight) with the scripts as written.
+- Biggest remaining variance: which statue the boss possesses first (see "Which host" in section 4).
 - Open ideas: max Water Shot (Reservoir needs Ctrl releases, Tide after that); explore other areas/bosses.
 
 ## 1. Leveling up spells
@@ -67,9 +67,14 @@ Tricks:
   ~551. Lanes end at the statues, and statues only see inward (150 deg cone, 60% of ring radius), so nothing
   reaches you there. Standing in the interior cost 30-70 HP every time; behind the statue cost 0.
   At 505px the spears aimed AT that statue still clip you, so stay at ~530.
+- **Which host** (statue numbers go clockwise from north): Statue01 N (576,-1373), 04 E (989,-960), 07 S (576,-547),
+  10 W (163,-960). The CORNER hosts (02-03 NE, 05-06 SE, 08-09 SW, 11-12 NW) have their back spot next to a corner
+  scorpion, and 09-11 are also near the Desert squad. Wins started on hosts 07 (S) and 01 (N); phase-1 deaths
+  started on 11 (NW), 10 (W, twice), 06 (SE) and 01 (N, before the avoid list had all 4 scorpions). Small sample:
+  corner and west hosts look worst, but any host can be won. boss.sh moves you to a clear neighbour's back spot.
 - If that spot is within 300px of a scorpion or the Desert squad, stand behind the nearest statue that is clear
   instead. `boss.sh` does this with the fixed hazard positions above (the driver's enemy list is capped, so it
-  also hard-codes them), skips broken statues, and gives up on a spot after 2 beats without progress (the west
+  also hard-codes them; if every nearby spot is unsafe it takes the safest of the 4 closest), skips broken statues, and gives up on a spot after 2 beats without progress (the west
   spots behind Statue10 were unreachable at x~205 in the test run, leaving the player inside the lanes).
 - **The purple star**: after 1-5 volleys the possession flies to another statue as a purple star
   ("INTERCEPT THE PURPLE STAR"). Shoot it with anything (or touch it, 16 dmg): it flies back, its origin is
@@ -94,8 +99,9 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 - **Sandstorm bombardment**: from the start of phase 2 a safe circle shrinks from r=500 to r=88 around the arena
   CENTER over ~45s; outside it you take 12 per pulse. Late in the fight stay near the center. Ignoring it killed
   the 152-HP-left attempt.
-- After the kill, **leave the ring**: a scorpion walked into the empty arena and killed the idle player. Expect
-  ~3 steps right after the kill where movement does nothing (post-kill freeze), and scorpions may chase you out.
+- After the kill, **leave the ring east** along y=-960: (1350,-960) -> (1700,-960) -> (1980,-600), dashing
+  (boss.sh does this). Every test run died to a scorpion right after the kill. Expect ~2-3 steps right after the
+  kill where movement does nothing (post-kill freeze).
   Unverified: whether the boss stays defeated after you die.
 
 ### Common deaths, in order of how often they happened
@@ -113,6 +119,10 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
   boss ring use `aim_possessed` / `aim_star`.
 - state.json `enemies` = the 12 nearest non-statue enemies (statues are under `arena`). Before this fix statues
   filled the list and hid scorpions/the squad.
+- `boss.sh` logs every beat to `boss.log` (hp, boss hp, host, position, p2 move, nearest enemies) and saves
+  `hits/beat<N>_hp<H>.png` whenever HP drops: read those after a death instead of guessing.
+- `step.sh quit` sends the quit step and waits for Godot to exit (no state is written after a quit).
+- state.json `spells` = the equipped spell names per slot (e.g. "Fire Ball Split Wide"); use it to confirm claims.
 - `boss.sh` resets its own files (p2t, lockang, blocked, last) at the start of each run; older copies did not, so
   the phase-2 safe circle started half-closed on the next attempt.
 - Recordings are big: ~4.8 GB for 285 s at 1080p. `timeline.jsonl` (video time, hp, pos, boss state per step)
@@ -136,4 +146,6 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 | 7 | **WIN** (26 HP left) | the full recipe above |
 | Fresh-agent test 1-3 | 827, 2058, 1856 | west hosts: Desert squad + unreachable spot; NW scorpion near Statue11/12 |
 | Fresh-agent test 4 | **WIN** (16 HP left) | fixed hazard list + stuck detection (now in boss.sh) |
-| Verify run (north host) | died in phase 1 | north host sits between two scorpions: riskiest start |
+| Verify run (host 01, N) | died in phase 1 | cause unknown (no hit logging yet); SW scorpion was missing from the avoid list |
+| Haiku test 1 (host 11, NW) | died at 1961, phase 1 | same corner host; cause unknown (no hit logging yet -> added) |
+| Haiku test 2 (host 01, N) | **WIN** (12 HP left) | cardinal host; won even without Wide Split |
