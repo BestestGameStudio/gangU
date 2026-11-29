@@ -95,9 +95,13 @@ func check_raptor_fight(forest: Node, player: Player) -> void:
  for i in 2:await process_frame
  check(boss.seismic_revealed(), "Seismic Sense detects the boss beyond the sight radius")
  var outline_visible := false
+ var body_behind_darkness := false
  for child in boss.get_children():
-  if child is SeismicRevealSprite and child.is_visible_in_tree() and child.z_index > darkness.z_index:
+  if child is SeismicRevealSprite and child.is_visible_in_tree() and child.z_index > darkness.z_index and child.material.get_shader_parameter("outline_only") == true:
    outline_visible = true
- check(outline_visible, "Seismic Sense outline draws above the active gradient")
+   var body := child.get_child(0, true) as Node2D
+   body_behind_darkness = body.is_visible_in_tree() and not body.z_as_relative and body.z_index < darkness.z_index
+ check(outline_visible, "only the white outline draws above the active gradient")
+ check(body_behind_darkness, "the revealed sprite body stays behind the gradient")
  boss.apply_damage(boss.hp)
  check(not darkness.visible, "defeating the boss removes the gradient")
