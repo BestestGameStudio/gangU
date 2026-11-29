@@ -57,3 +57,7 @@ nohup xvfb-run -a -s "-screen 0 1920x1080x24" $G --path . --resolution 1920x1080
 - No cheats or state edits; reading arena state only mirrors what is drawn on screen (gold tint, red lanes,
   the AIM LOCKED tell). Say so when you post.
 - Never commit `.import` files, videos or `.godot/`.
+
+## Recording -> clip
+The driver also appends a `timeline.jsonl` (video timestamp per step) next to the recording. To cut, compress,
+screenshot or post a run, use the `gameplay-clip` skill.

@@ -144,7 +144,7 @@ func _checkpoint() -> void:
 
 func _write_state() -> void:
 	var p := _player()
-	var st := {"seq": seq}
+	var st := {"seq": seq, "frame": Engine.get_process_frames(), "video_s": snappedf(Engine.get_process_frames() / 60.0, 0.01)}
 	if p != null:
 		st["player"] = [roundi(p.global_position.x), roundi(p.global_position.y)]
 		st["hp"] = [p.get("hp"), p.get("max_hp")]
@@ -180,6 +180,12 @@ func _write_state() -> void:
 	var f := FileAccess.open(DIR + "state.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(st))
 	f.close()
+	# Timeline for clip cutting: one line per step, video time = recorded frames / 60.
+	var tl := FileAccess.open(DIR + "timeline.jsonl", FileAccess.READ_WRITE if FileAccess.file_exists(DIR + "timeline.jsonl") else FileAccess.WRITE)
+	tl.seek_end()
+	var a = st.get("arena")
+	tl.store_line(JSON.stringify({"seq": seq, "video_s": st["video_s"], "hp": st.get("hp", [0])[0], "boss_hp": a.get("boss_hp") if a else null, "arena_state": a.get("state") if a else null}))
+	tl.close()
 
 func _wait_for_cmd() -> void:
 	var waited := 0
