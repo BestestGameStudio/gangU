@@ -1,0 +1,48 @@
+---
+name: play-gangu
+description: Play gangU like a human player (keyboard + mouse input, no cheats) in a headless cloud session, record the run, and keep improving across sessions. Use when asked to play the game, beat a boss (e.g. the desert Sunbound Sovereign), record "real" gameplay, or resume earlier play attempts.
+---
+
+# Play gangU (human-style runs)
+
+Read `learnings.md` in this folder FIRST: routes, upgrade unlocks, enemy behaviour, the full desert boss
+recipe and what killed earlier attempts. Append new learnings there after every attempt.
+
+This is not the scripted showcase (`showcase-video` skill): nothing is teleported or buffed. The game boots
+`main.tscn` normally and is driven only through input actions, real key/mouse events and a warped mouse.
+
+## Setup (cloud container, ~2 min)
+```bash
+export GANGU_PLAY_DIR=/tmp/gangu-play; mkdir -p $GANGU_PLAY_DIR
+cd $GANGU_PLAY_DIR && curl -sL -o g.zip https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip && unzip -oq g.zip
+G=$GANGU_PLAY_DIR/Godot_v4.5.1-stable_linux.x86_64
+cd <repo> && $G --headless --path . --import          # generates .import files: NEVER commit them, delete them when done
+```
+Launch (frozen between steps; only played frames are recorded):
+```bash
+nohup xvfb-run -a -s "-screen 0 1920x1080x24" $G --path . --resolution 1920x1080 \
+  --write-movie $GANGU_PLAY_DIR/run.avi --fixed-fps 60 --script .claude/skills/play-gangu/scripts/driver.gd \
+  > $GANGU_PLAY_DIR/godot.log 2>&1 &
+```
+
+## Driving
+- `scripts/step.sh '<json>'` sends one step and prints hp/pos/nearby enemies (and arena info in the boss ring).
+  Then Read `$GANGU_PLAY_DIR/shot.png` to see the screen. Step fields:
+  `secs`, `goto:[x,y]` (world) or `move:[dx,dy]`, `aim:[x,y]` | `aim_nearest` | `aim_possessed` | `aim_star`,
+  `hold:["spell_slot_1",...]`, `tap:["dash"]`, `events:[{"key":"Tab"},{"click":[sx,sy]},{"keydown":"Ctrl"},{"keyup":"Ctrl"}]`,
+  `dodge:true` (sidestep out of marked spear lanes right before they fire), `quit:true` (finalizes the AVI).
+- `scripts/boss.sh N LOW R`: the Sunbound Sovereign fight loop (phase 1 behind the possessed statue + star
+  intercepts, phase 2 per-move dodges inside the shrinking bombardment circle). Run it from the seal.
+- Panel clicks (1920x1080): slots LMB (450,217), RMB (450,281), Q (450,344); upgrade cards (852,610), (1162,610).
+  A card click sometimes needs a second click; confirm with a screenshot.
+
+## Recording and sharing
+- Quit with `{"quit":true}` so the AVI is finalized (a killed Godot leaves no index; `ffmpeg -fflags +genpts` recovers it).
+- Encode segments one at a time (`-ss/-t` per segment, then concat): one big filter graph got OOM-killed.
+- Discord uploads: keep files under 10 MB (960p, crf ~30). Posting used the bot token in env var `bot_token`
+  to channel #bestestgamestudio (`1270770472841248789`), only when the user asked.
+
+## Ground rules
+- No cheats or state edits; reading arena state only mirrors what is drawn on screen (gold tint, red lanes,
+  the AIM LOCKED tell). Say so when you post.
+- Never commit `.import` files, videos or `.godot/`.
