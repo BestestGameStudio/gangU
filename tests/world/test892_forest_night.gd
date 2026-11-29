@@ -86,5 +86,18 @@ func check_raptor_fight(forest: Node, player: Player) -> void:
  Input.action_release(&"move_right")
  await process_frame
  check(mat.get_shader_parameter("vision_origin").is_equal_approx(darkness.to_local(player.global_position)), "gradient follows the player")
+ boss.global_position = player.global_position + Vector2(350.0, 0.0)
+ boss.set_physics_process(false)
+ var caster := player.get_node("SpellCaster") as SpellCaster
+ var spell := load("res://data/spells/seismic_sense.tres") as Spell
+ var pulse := SeismicSense.spawn(caster, spell)
+ pulse._process(spell.seismic_expand_seconds)
+ for i in 2:await process_frame
+ check(boss.seismic_revealed(), "Seismic Sense detects the boss beyond the sight radius")
+ var outline_visible := false
+ for child in boss.get_children():
+  if child is SeismicRevealSprite and child.is_visible_in_tree() and child.z_index > darkness.z_index:
+   outline_visible = true
+ check(outline_visible, "Seismic Sense outline draws above the active gradient")
  boss.apply_damage(boss.hp)
  check(not darkness.visible, "defeating the boss removes the gradient")
