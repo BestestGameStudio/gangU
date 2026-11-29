@@ -36,6 +36,8 @@ export GANGU_PLAY_DIR=/tmp/gangu-play; mkdir -p $GANGU_PLAY_DIR
 cd $GANGU_PLAY_DIR && curl -sL -o g.zip https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip && unzip -oq g.zip
 G=$GANGU_PLAY_DIR/Godot_v4.5.1-stable_linux.x86_64
 cd <repo> && $G --headless --path . --import          # generates .import files: NEVER commit them, delete them when done
+# run --import before EVERY launch (another session may have deleted the .import files);
+# if other agents share this checkout, copy scripts/ into $GANGU_PLAY_DIR and run the copies
 ```
 Launch (frozen between steps; only played frames are recorded):
 ```bash

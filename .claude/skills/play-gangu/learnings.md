@@ -8,7 +8,8 @@
   (Desert squad, all 4 scorpions, opening aim, panel details, boss.sh fixes).
 - Second skill test: a fresh HAIKU agent won on attempt 2 (12 HP left, 38s fight) with the scripts as written.
 - Biggest remaining variance: which statue the boss possesses first (see "Which host" in section 4).
-- Open ideas: max Water Shot (Reservoir needs Ctrl releases, Tide after that); explore other areas/bosses.
+- Water Shot is maxed to Tide by a fresh agent (recipe in section 1). Open ideas: test Tide in the boss fight
+  (pre-parked shots on the possessed statue / long-range star intercepts); explore other areas and bosses.
 
 ## 1. Leveling up spells
 Upgrades unlock by USING the spell, then must be CLAIMED: Tab -> click the spell's slot -> click the unlocked
@@ -24,8 +25,8 @@ does all of this. Upgrades survive death (they belong to the run), so claim them
 |---|---|---|---|---|
 | Fire Ball (LMB) | 25 dmg, 1.2s, 420 range | **Split Shot**: 3 fireballs. Unlock: 10 casts | **Wide Split**: 5 fireballs x 20 dmg (100 per cast). Unlock: 15 more casts | none shown |
 | Mana Shot (RMB) | 6 dmg | **Mana Volley**: 3 shots, 0.5s cd, 560 range. Unlock: casts (~10) | no further upgrades | |
-| Water Shot (Q) | 12 dmg, 0.5s, 1280 range; press Q again mid-flight to redirect toward the cursor | **Hover**: shots stop at the aim point for 2s (up to 3), Ctrl+Q launches them. Unlock: 5 REDIRECTED hits | "Hit one enemy with all 3 hovering shots within 0.15s" (park 3, then Ctrl+Q). The spell directory calls this Reservoir | Tide (directory: 20 casts) |
-| Hook Shot (E) | dropped by the bandit west of spawn; auto-equips to E | | | |
+| Water Shot (Q) | 12 dmg, 0.5s, 1280 range; press Q again mid-flight to redirect toward the cursor | **Hover**: shots stop at the aim point for 2s (up to 3); Ctrl+Q releases/redirects them. Unlock: 5 REDIRECTED hits | **Reservoir**: hover 5s, up to 5, pierces. Unlock: "Hit one enemy with all 3 shots within 0.15s" | **Tide** (final): hover forever, up to 10, contact 12 dmg / 0.5s, Ctrl+Q re-aims the whole swarm (it hovers again at the target). Unlock: **5 casts** |
+| Hook Shot (E) | dropped by **Fishy** (not the bandit) west of spawn; auto-equips to E | | | |
 
 Tricks:
 - **Opening (0 damage, ~13s, `scripts/opening.sh`):** stand at spawn and hold LMB+RMB+Q at the 3 imps that run at
@@ -33,8 +34,21 @@ Tricks:
   scorpions) until Fire Ball has 10 casts. Use `aim_max_hp: 40` to restrict aiming to imps.
 - **Wide Split** unlocks naturally during the first boss attempt (lots of casts). Claim it after the first death
   if you did not have it yet; it is the biggest damage jump.
-- **Redirect practice for Hover:** fire Q off to the side of the bandit, release, then press Q again ~0.25s later
-  with the cursor on the target. Shooting the boss's purple star seems to count too (Hover unlocked during boss attempts).
+- **Maxing Water Shot (one run, ~30s game time, no deaths; tested):**
+  1. `opening.sh` already counts redirects: holding Q at the moving imps left Hover at 3/5.
+  2. Hover: stand ~400px from the bandit (~(-280,1550)), e.g. at (120,1600). Pairs of
+     `{"secs":0.3,"aim":[-280,1350],"tap":["spell_slot_3"]}` (fire 200px beside it) then
+     `{"secs":1.0,"aim_nearest":true,"tap":["spell_slot_3"]}` (2nd press redirects onto it). 2 pairs -> 5/5.
+     From ~1180px nothing reaches. Claim: Tab, click (450,344), click card 1 (852,610).
+  3. Reservoir (worked first try): stand ~260px from the bandit, park 3 shots on ONE point ~140px short of it on
+     your side (3 x `{"secs":0.55,"aim":[<point>],"tap":["spell_slot_3"]}`), then release all at once:
+     `{"secs":0.5,"aim":[<bandit>],"events":[{"keydown":"Ctrl"}],"tap":["spell_slot_3"]}` +
+     `{"secs":0.1,"events":[{"keyup":"Ctrl"}]}` -> 3 x 12 hit together, 1/1. Claim card 2 (1162,610).
+  4. Tide: just cast Water Shot 5 more times (kite away from Fishy while doing it). Claim card 3 (1472,610).
+  - Fishy hooks you in on every step near it, and Tab does not pause: claim cards with nothing next to you.
+- **Tide in practice:** ~25-30 DPS per target (10 parked shots did NOT stack damage), trees/props destroy the whole
+  swarm, re-aim has no cooldown. Below Wide Split's 100 per cast, so not needed for the boss; useful for long-range
+  star intercepts (1280px) or pre-parking shots on the possessed statue. Untested against the boss.
 - Mana Volley has the best range for chip damage (560), Water Shot the longest reach (1280).
 - Hold all three casts at once whenever a fight starts: there is no reason to leave a spell idle.
 
@@ -128,7 +142,10 @@ Dodge on AIM LOCKED, keep firing the rest of the time. Orbit at ~350px (inside F
 - Recordings are big: ~4.8 GB for 285 s at 1080p. `timeline.jsonl` (video time, hp, pos, boss state per step)
   sits next to run.avi; use the `gameplay-clip` skill to cut clips.
 - Quit with `{"quit":true}` to finalize the AVI; a killed Godot leaves no index (`ffmpeg -fflags +genpts` recovers it).
-- Deleting untracked `*.import` files breaks preloads: re-run `--headless --import` before playing. Never commit them.
+- Deleting untracked `*.import` files breaks preloads (blank grid, equip_panel.gd parse errors): re-run
+  `--headless --import` before EVERY launch (another agent may have cleaned them). Never commit them.
+- Several agents sharing one checkout: copy `scripts/` to `$GANGU_PLAY_DIR` and run the copies, so an edit to the
+  repo scripts mid-run cannot break you ("unexpected EOF"). Only one Godot fits in memory: wait for `pgrep -f Godot`.
 - Screen<->world: 1.667 screen px per world px at 1920x1080, player at screen center.
 - Encode clips segment by segment (one big filter graph was OOM-killed); Discord limit 10 MB -> 960p, crf ~30.
 
