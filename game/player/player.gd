@@ -7,6 +7,7 @@ class_name Player
 
 var companion: Player
 var remote_controlled := false
+var remote_station: StringName
 var remote_motion := Vector2.ZERO
 var remote_aim := Vector2.ZERO
 

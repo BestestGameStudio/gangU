@@ -100,8 +100,10 @@ func can_heal() -> bool:
 	return _player != null and is_full() and _player.hp > 0 and _player.hp < _player.max_hp
 
 
+var remote_heal := false
+
 func _physics_process(delta: float) -> void:
-	tick_channel(delta, Input.is_action_pressed(HEAL_ACTION))
+	tick_channel(delta, remote_heal if _player and _player.remote_controlled else Input.is_action_pressed(HEAL_ACTION))
 
 
 ## Advance the hold-to-heal channel. `held` is whether H is down this frame.

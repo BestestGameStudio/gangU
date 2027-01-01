@@ -265,7 +265,10 @@ func _advance_quest(row: SpellUpgrade) -> void:
 	cast_progress_changed.emit(row.source_spell)
 
 func _on_quest_hit(event: HitEvent) -> void:
-	if _caster == null or event.attacker != _caster.get_parent() or not event.target is Enemy or event.hp_lost <= 0:
+	if _caster == null or not event.target is Enemy or event.hp_lost <= 0:
+		return
+	var owner_player := _caster.get_parent() as Player
+	if event.attacker != _caster.get_parent() and (not owner_player or not owner_player.companion or event.attacker != owner_player.companion):
 		return
 	if event.delivery != OnHit.DELIVERY_PROJECTILE or event.projectile_id == 0:
 		return

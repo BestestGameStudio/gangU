@@ -1,7 +1,7 @@
 extends Node
 const View := preload("res://game/coop/world_view.gd")
 const LOCAL := "ws://127.0.0.1:8787"
-const WATER := preload("res://data/spells/water_shot.tres")
+const Party := preload("res://game/coop/party.gd")
 @onready var player: Player = $"../Player"
 @onready var loader: AreaLoader = $"../AreaLoader"
 var socket: WebSocketPeer
@@ -9,6 +9,8 @@ var hosting := false
 var guest: Player
 var caster: SpellCaster
 var view: View
+var party: Party
+var guest_summons: SummonManager
 var old_material: Material
 var last_control := 0
 var last_packet := 0
@@ -93,7 +95,7 @@ func open() -> void:
 		endpoint.hide()
 	leave.visible = socket != null
 	if socket == null:
-		message.text = "Join a friend's overworld with starter spells. Your own game waits while you visit."
+		message.text = "Share the host's spells, upgrades and coins. Your solo game waits while you visit."
 
 func close() -> void:
 	if paused_for_menu:
@@ -131,7 +133,7 @@ func connect_room(host: bool) -> void:
 		return
 	hosting = host
 	socket = WebSocketPeer.new()
-	var route := "/v1/create" if host else "/v1/join/" + room.uri_encode()
+	var route := "/v2/create" if host else "/v2/join/" + room.uri_encode()
 	if socket.connect_to_url(address + route + "?name=" + display.uri_encode()) != OK:
 		stop("Cannot connect to relay")
 		return
@@ -148,6 +150,9 @@ func _pair(names: Array) -> void:
 		view = View.new()
 		add_child(view)
 		view.begin(player, loader.current_area, names)
+		party = Party.new()
+		party.name = "Party"
+		view.add_child(party)
 		return
 	guest = preload("res://game/player/player.tscn").instantiate()
 	guest.name = "Guest"
@@ -165,25 +170,41 @@ func _pair(names: Array) -> void:
 	sprite.sprite_frames = player.sprite.sprite_frames
 	sprite.texture_filter = player.sprite.texture_filter
 	guest.add_child(sprite)
-	guest.get_node("SpiritMeter").process_mode = PROCESS_MODE_DISABLED
 	caster = guest.get_node("SpellCaster")
 	caster.remote_slots = 0
 	get_parent().add_child(guest)
 	player.companion = guest
-	for i in caster.starting_spells.size():
-		caster.assign_slot(i, caster.starting_spells[i])
-	caster.unlock_spell(WATER)
-	caster.assign_slot(2, WATER)
+	var arena := loader.current_area.get_node_or_null("DesertStatueArena") as DesertStatueArena
+	if arena and arena.is_active():
+		guest.movement_constraint = arena.constrain_player_position
+		guest.global_position = arena.constrain_player_position(guest.global_position)
+	var primary := player.get_node("SpellCaster") as SpellCaster
+	caster.restore_run_state(primary.get_unlocked(),primary.spells,primary.get_slots())
+	primary.spell_unlocked.connect(caster.unlock_spell)
+	primary.spell_replaced.connect(caster.replace_spell)
+	caster.spell_unlocked.connect(_share_pickup)
+	var progress := get_parent().get_node("SpellProgress") as SpellProgress
+	caster.spell_cast.connect(progress._on_spell_cast)
+	caster.hook_resolved.connect(progress._on_hook_resolved)
+	caster.seismic_detected.connect(progress._on_seismic_detected)
+	guest_summons = SummonManager.new()
+	guest_summons.caster_path = ^"../Guest/SpellCaster"
+	get_parent().add_child(guest_summons)
 	old_material = player.sprite.material
 	View.decorate(player.sprite, 0, names[0])
 	View.decorate(sprite, 1, names[1])
+
+func _share_pickup(spell: Spell) -> void:
+	var primary := player.get_node("SpellCaster") as SpellCaster
+	if not primary.has_logical_spell(spell):
+		primary.unlock_spell(spell)
 
 func _receive(packet: Variant) -> void:
 	if packet is String:
 		if packet != "pong":
 			status.text = "Room  %s   |   Waiting for friend   |   Esc" % packet
 			message.text = status.text
-	elif packet is Dictionary and not guest and not view:
+	elif packet is Dictionary and packet.has("names") and not guest and not view:
 		_pair(packet.names)
 	elif packet is Array and guest:
 		last_control = Time.get_ticks_msec()
@@ -191,14 +212,19 @@ func _receive(packet: Variant) -> void:
 		guest.remote_aim = Vector2(packet[2], packet[3])
 		caster.aim_override = guest.remote_aim
 		caster.remote_slots = int(packet[4])
+		var spirit := guest.get_node("SpiritMeter") as SpiritMeter
+		spirit.remote_heal = bool(caster.remote_slots & 64)
+		if packet.size() > 6 and not packet[6].is_empty():
+			Party.command(get_parent(),guest,packet[6])
 		if packet[5]:
 			guest.try_dash(guest.remote_motion)
-	elif packet is Array and view:
-		view.apply(packet)
+	elif packet is Dictionary and view:
+		view.sync(packet)
+		party.sync(packet.party,packet.actors[1])
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
-	if loader.current_area.scene_file_path != AreaLoader.OVERWORLD_SCENE or player.hp <= 0 or (guest and guest.hp <= 0):
+	if player.hp <= 0 or (guest and guest.hp <= 0):
 		stop("Co-op ended")
 		return
 	socket.poll()
@@ -219,26 +245,37 @@ func _process(_delta: float) -> void:
 		View.position_tags(player.sprite, guest.sprite)
 		if now - last_control > 300:
 			guest.remote_motion = Vector2.ZERO
-			caster.remote_slots = 0
+			caster.remote_slots = 256
+			guest.get_node("SpiritMeter").remote_heal = false
 	if view:
-		status.text = "You  %d HP   |   Host  %d HP   |   Fire Ball / Mana Shot / Water Shot   |   Esc" % [view.guest_hp, view.host_hp]
-		if not panel.visible:
+		status.text = "Host  %d HP   |   %dc   |   Esc" % [view.host_hp,party.coins]
+		if not get_tree().get_first_node_in_group("modal_ui"):
 			dash = dash or Input.is_action_just_pressed("dash")
-			for i in 3:
+			for i in SpellCaster.SLOT_COUNT:
 				var action := "spell_slot_%d" % (i + 1)
 				if Input.is_action_pressed(action) or Input.is_action_just_pressed(action):
 					slots |= 1 << i
-			if Input.is_action_pressed("cast"):
-				slots |= 1
+			if InputMap.has_action("switch_spell") and Input.is_action_just_pressed("switch_spell"):
+				party.pending.append(["cycle", 0])
+			if Input.is_action_pressed("cast") or Input.is_action_just_pressed("cast"):
+				slots |= 128
+			if Input.is_action_pressed(SpiritMeter.HEAL_ACTION):
+				slots |= 64
+			if Input.is_action_pressed("alternate_cast") if InputMap.has_action("alternate_cast") else Input.is_physical_key_pressed(KEY_CTRL):
+				slots |= 32
 	if now < next_send or socket.get_current_outbound_buffered_amount() > 16384:
 		return
 	if guest:
-		socket.send_text(JSON.stringify(View.snapshot(player, guest)))
+		var state := View.capture(player,guest,loader.current_area)
+		state.party = Party.capture(get_parent(),guest)
+		socket.send_text(JSON.stringify(state))
 		next_send = now + 65
 	elif view:
-		var motion := Vector2.ZERO if panel.visible else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var motion := Vector2.ZERO if panel.visible or party.equip.visible else Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		var aim := view.get_global_mouse_position()
-		socket.send_text(JSON.stringify([motion.x, motion.y, aim.x, aim.y, 0 if panel.visible else slots, int(dash and not panel.visible)]))
+		var blocked := get_tree().get_first_node_in_group("modal_ui") != null
+		var request: Array = [] if party.pending.is_empty() else party.pending.pop_front()
+		socket.send_text(JSON.stringify([motion.x,motion.y,aim.x,aim.y,256 if blocked else slots,int(dash and not blocked),request]))
 		dash = false
 		slots = 0
 		next_send = now + 32
@@ -252,10 +289,15 @@ func stop(reason: String) -> void:
 		player.companion = null
 		player.sprite.material = old_material
 		player.sprite.get_node("CoopName").queue_free()
+		for summon: Summon in get_tree().get_nodes_in_group("summons"):
+			if summon.player == guest:
+				summon.queue_free()
+		guest_summons.queue_free()
 		guest.queue_free()
 		guest = null
 		caster = null
 	if view:
+		party = null
 		view.finish()
 		view = null
 	status.text = ""

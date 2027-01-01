@@ -335,10 +335,13 @@ func _process(delta: float) -> void:
 	if not _charges.is_empty():
 		_prune_charges()
 	if remote_slots >= 0:
-		if _owner_alive():
-			for i in 3:
-				if remote_slots & (1 << i) and can_cast_slot(i):
-					cast_slot(i)
+		if not _owner_alive() or remote_slots & 256:
+			_consume_trigger_commands(_trigger_router.cancel_all(), &"", false)
+			return
+		var alt := bool(remote_slots & 32)
+		_sample_trigger(equipped_spell, &"cast", alt, delta, bool(remote_slots & 128), false)
+		for i in SLOT_COUNT:
+			_sample_trigger(_slots[i], StringName("spell_slot_%d" % (i+1)), alt, delta, bool(remote_slots & (1 << i)), false)
 		return
 	if _input_casts_suppressed() or not _owner_alive():
 		_consume_trigger_commands(_trigger_router.cancel_all(), &"", false)
@@ -351,9 +354,10 @@ func _process(delta: float) -> void:
 		_route_trigger_input(_slots[i], StringName("spell_slot_%d" % (i + 1)), alternate, delta)
 
 func _route_trigger_input(spell: Spell, action: StringName, alternate: bool, delta: float) -> void:
-	_consume_trigger_commands(_trigger_router.sample(action, spell,
-		Input.is_action_pressed(action), alternate, delta), action,
-		Input.is_action_just_pressed(action))
+	_sample_trigger(spell,action,alternate,delta,Input.is_action_pressed(action),Input.is_action_just_pressed(action))
+
+func _sample_trigger(spell: Spell, action: StringName, alternate: bool, delta: float, pressed: bool, fresh: bool) -> void:
+	_consume_trigger_commands(_trigger_router.sample(action, spell, pressed, alternate, delta), action, fresh)
 	# A held charge may have begun during cooldown. Retry without casting
 	# early once the source becomes ready (legacy vortex behavior).
 	if _trigger_router.is_charge_pending(action):

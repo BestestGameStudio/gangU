@@ -45,11 +45,13 @@ func _physics_process(delta: float) -> void:
 	var to := from.move_toward(target.global_position + Vector2(0,-20), step)
 	if not returning:
 		_check_interceptions(from, to)
-	var player: Player = arena.player
-	if not _touched and _distance_segment(player.global_position, from, to) < 29:
-		_touched = true
-		player.apply_damage(contact_damage)
-		intercept()
+	if not _touched:
+		for member: Player in arena.participants():
+			if _distance_segment(member.global_position, from, to) < 29:
+				_touched = true
+				member.apply_damage(contact_damage)
+				intercept()
+				break
 	# Interception changes the destination immediately, including the last outbound step.
 	target = origin if returning else destination
 	if returning:
