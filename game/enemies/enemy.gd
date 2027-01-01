@@ -265,6 +265,11 @@ func _resolve_target() -> Node2D:
 			var player_alive := _player != null and is_instance_valid(_player) and _player.hp > 0
 			if not (player_alive and sees(_player) and global_position.distance_to(_player.global_position) <= objective_aggro_range):
 				return objective_target
+	if is_instance_valid(_player) and is_instance_valid(_player.companion):
+		var other := _player.companion
+		if other.hp > 0 and sees(other) and (_player.hp <= 0 or not sees(_player) or
+				global_position.distance_squared_to(other.global_position) < global_position.distance_squared_to(_player.global_position)):
+			return other
 	# #461: a player hidden in tall grass is no target at all - every behavior
 	# already treats a null target as "no player" (idle / guards go home).
 	if _player != null and is_instance_valid(_player) and not sees(_player):
