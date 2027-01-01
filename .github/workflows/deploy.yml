@@ -46,6 +46,18 @@ jobs:
           if [ "$source_dir" != "$template_dir" ]; then
             cp "$source_dir/web_nothreads_debug.zip" "$source_dir/web_nothreads_release.zip" "$template_dir/"
           fi
+      - name: Configure optional co-op relay
+        env:
+          RELAY_URL: ${{ vars.COOP_RELAY_URL }}
+        run: |
+          set -eu
+          if [ -n "$RELAY_URL" ]; then
+            case "$RELAY_URL" in
+              *[!a-zA-Z0-9:/.-]*) echo "Invalid relay URL" >&2; exit 1 ;;
+            esac
+            echo "$RELAY_URL" | grep -Eq '^wss://[a-zA-Z0-9.-]+/?$'
+            printf '\n[coop]\nrelay_url="%s"\n' "$RELAY_URL" >> project.godot
+          fi
       - name: Export Web build
         run: |
           godot --headless --path . --import

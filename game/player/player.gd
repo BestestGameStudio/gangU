@@ -5,6 +5,11 @@ class_name Player
 ## Consumes shared input actions from project.godot:
 ## move_up/move_down/move_left/move_right (WASD).
 
+var companion: Player
+var remote_controlled := false
+var remote_motion := Vector2.ZERO
+var remote_aim := Vector2.ZERO
+
 var _hurt_audio: PlayerHurtAudio
 
 signal died()
@@ -396,11 +401,11 @@ func _physics_process(delta: float) -> void:
 		if _stun_left == 0.0:
 			stun_ended.emit()
 		return
-	var input_dir := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	var input_dir := remote_motion if remote_controlled else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if input_dir != Vector2.ZERO:
 		_last_move_dir = input_dir.normalized()
 	_tick_dash_recharge(delta)
-	if Input.is_action_just_pressed(&"dash"):
+	if not remote_controlled and Input.is_action_just_pressed(&"dash"):
 		try_dash(input_dir)
 	var desired := input_dir * move_speed()
 	if _dash_time_left > 0.0:
@@ -498,7 +503,7 @@ func _process(_delta: float) -> void:
 	# #499: a revealed player is drawn opaque again - they can be seen.
 	modulate.a = CONCEALED_ALPHA if is_hidden_in_grass() else 1.0
 	# Face the mouse cursor; manual aim only.
-	var aim_dir := global_position.direction_to(get_global_mouse_position())
+	var aim_dir := global_position.direction_to(remote_aim if remote_controlled else get_global_mouse_position())
 	if aim_dir.length_squared() > 0.0:
 		rotation = aim_dir.angle()
 	if sprite != null:

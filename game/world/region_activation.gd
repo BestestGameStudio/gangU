@@ -24,6 +24,10 @@ func update_now() -> void:
 		var awake := region.keep_active() or distance <= (sleep_distance if region.active else wake_distance)
 		if not awake and region.active and _has_actor_near(region, at):
 			awake = true
+		if not awake and is_instance_valid(player.companion):
+			var other := player.companion.global_position
+			var closest := other.clamp(region.bounds.position, region.bounds.end)
+			awake = other.distance_to(closest) <= (sleep_distance if region.active else wake_distance)
 		if awake != region.active:
 			region.set_active(awake)
 		region.refresh_dormancy()

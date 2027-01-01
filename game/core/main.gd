@@ -195,6 +195,10 @@ func _ready() -> void:
 	var settings := SettingsPanel.new() # #489: Esc settings (master volume)
 	settings.name = "SettingsPanel"
 	add_child(settings)
+	var coop := preload("res://game/coop/session.gd").new()
+	coop.name = "Coop"
+	add_child(coop)
+	settings.coop_requested.connect(coop.open)
 	area_loader.enter_overworld()
 	ProgressionCarry.apply_pending(self)
 	if OS.has_feature("web"):

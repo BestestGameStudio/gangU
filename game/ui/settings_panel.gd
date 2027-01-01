@@ -44,6 +44,8 @@ var _dev_status: Label
 var _gold_set: Button
 var _token_set: Button
 
+signal coop_requested
+
 const DEV_MAX_COUNT := 2147483647
 
 func _ready() -> void:
@@ -254,6 +256,13 @@ func _build_ui() -> void:
 	_fps_check.toggled.connect(set_show_fps)
 	box.add_child(_fps_check)
 
+	var coop := Button.new()
+	coop.text = "Online co-op"
+	UiStyle.style_button(coop, UiStyle.B_DIM, 8)
+	coop.pressed.connect(func() -> void:
+		close()
+		coop_requested.emit())
+	box.add_child(coop)
 	_build_dev_tools(box)
 	_build_bindings(box)
 

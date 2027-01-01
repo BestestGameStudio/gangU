@@ -1,6 +1,6 @@
 # gangU
 
-2D top-down arcade shooter (Brawlstars-like). Single-player first, co-op after it works.
+2D top-down arcade shooter (Brawlstars-like). Solo play and experimental [two-player overworld co-op](docs/plans/multiplayer.md) via Esc → Online co-op.
 Spells only, no weapons. Solo-Leveling-style gates: a hub, an overworld full of dungeon
 entrances, normal gates (retreat anytime) and red gates (clear-or-die).
 

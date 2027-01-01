@@ -324,6 +324,9 @@ func _effective_cooldown(base: float) -> float:
 func can_cast() -> bool:
 	return equipped_spell != null and cooldown_remaining(equipped_spell) <= 0.0
 
+## A network-driven caster still ticks local cooldowns.
+var remote_slots := -1
+
 func _process(delta: float) -> void:
 	_water_redirect_cooldown = maxf(_water_redirect_cooldown - delta, 0.0)
 	for s: Spell in _cooldowns.keys():
@@ -331,6 +334,12 @@ func _process(delta: float) -> void:
 	_tick_hammer(delta)
 	if not _charges.is_empty():
 		_prune_charges()
+	if remote_slots >= 0:
+		if _owner_alive():
+			for i in 3:
+				if remote_slots & (1 << i) and can_cast_slot(i):
+					cast_slot(i)
+		return
 	if _input_casts_suppressed() or not _owner_alive():
 		_consume_trigger_commands(_trigger_router.cancel_all(), &"", false)
 		return
