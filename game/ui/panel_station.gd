@@ -15,6 +15,9 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player:
+		if body.remote_controlled:
+			body.remote_station = panel_group
+			return
 		var panel := get_tree().get_first_node_in_group(panel_group)
 		if panel == null:
 			return
@@ -25,6 +28,10 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _on_body_exited(body: Node2D) -> void:
 	if body is Player:
+		if body.remote_controlled:
+			if body.remote_station == panel_group:
+				body.remote_station = &""
+			return
 		var panel := get_tree().get_first_node_in_group(panel_group)
 		if panel != null:
 			panel.call(&"close")

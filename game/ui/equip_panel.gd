@@ -259,7 +259,7 @@ func _build_ui() -> void:
 	slots_header.text = "Slots"
 	slots_header.add_theme_font_size_override("font_size", 32)
 	_slots_box.add_child(slots_header)
-	for i in 6:
+	for i in SpellCaster.SLOT_COUNT:
 		var b := Button.new()
 		b.add_theme_font_size_override("font_size", 32)
 		b.custom_minimum_size = Vector2(220, 0)
@@ -327,14 +327,17 @@ func _build_relics_section(parent: VBoxContainer) -> void:
 	_relics_list.add_theme_constant_override("v_separation", 4)
 	_relics_box.add_child(_relics_list)
 
+func _owned_relics() -> Array[Relic]:
+	var owned := Run.relics()
+	return owned.all() if owned != null else ([] as Array[Relic])
+
 func _refresh_relics() -> void:
 	if not is_instance_valid(_relics_list):
 		return
 	for c in _relics_list.get_children():
 		_relics_list.remove_child(c)
 		c.queue_free()
-	var owned := Run.relics()
-	var relics: Array[Relic] = owned.all() if owned != null else ([] as Array[Relic])
+	var relics := _owned_relics()
 	if relics.is_empty():
 		var empty := Label.new()
 		empty.name = "RelicsEmpty"

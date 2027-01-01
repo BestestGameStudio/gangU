@@ -113,7 +113,7 @@ var _phase_two_attack_index := 0
 var _phase_two_attack_done := false
 var _phase_two_release_done := false
 var _phase_two_dash_count := 0
-var _phase_two_dash_hit := false
+var _dash_hits := {}
 var _phase_two_aim := Vector2.ZERO
 var _phase_two_boss_position := Vector2.ZERO
 var _phase_two_impact_time := 0.0
@@ -122,7 +122,7 @@ var _phase_two_impact_duration := 0.55
 var _phase_two_impact_radius := 145.0
 var _phase_two_bash_start := Vector2.ZERO
 var _phase_two_bash_direction := Vector2.DOWN
-var _phase_two_bash_hit := false
+var _bash_hits := {}
 var _phase_two_shield: StaticBody2D
 var _phase_two_shield_time := 0.0
 var _phase_two_shield_heal_fraction := 0.0
@@ -223,12 +223,35 @@ func _make_ui() -> void:
 	panel.add_child(_details)
 	_ui.hide()
 
+func participants() -> Array[Player]:
+	var party: Array[Player] = []
+	if is_instance_valid(player):
+		party.append(player)
+		if is_instance_valid(player.companion) and player.companion.hp > 0:
+			party.append(player.companion)
+	return party
+
+func _closest_target() -> Player:
+	var target := player
+	var origin := to_global(_phase_two_boss_position)
+	for candidate in participants():
+		if origin.distance_squared_to(candidate.global_position) < origin.distance_squared_to(target.global_position):
+			target = candidate
+	return target
+
+func _release_party() -> void:
+	for member in participants():
+		if member.movement_constraint == constrain_player_position:
+			member.movement_constraint = Callable()
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
-	var inside := player.global_position.distance_to(global_position) < activation_radius
-	if state == State.DORMANT and inside:
-		start_encounter()
+	if state == State.DORMANT and not _won:
+		for member in participants():
+			if member.hp > 0 and member.global_position.distance_to(global_position) < activation_radius:
+				start_encounter()
+				break
 	var next_visit := state != State.DORMANT and player.hp > 0 and is_visible_in_tree()
 	if visiting != next_visit:
 		visiting = next_visit
@@ -241,7 +264,10 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(enemy):
 			enemy.global_position = constrain_enemy_position(enemy.global_position,enemy)
 	# Direct scripted repositioning also remains on the inner side of the ring.
-	player.global_position = constrain_player_position(player.global_position)
+	for member in participants():
+		if not _won:
+			member.movement_constraint = constrain_player_position
+		member.global_position = constrain_player_position(member.global_position)
 	if state == State.PHASE_TWO:
 		_phase_time += delta
 		_phase_two_step(delta)
@@ -262,7 +288,10 @@ func _physics_process(delta: float) -> void:
 func start_encounter() -> void:
 	if state != State.DORMANT:
 		return
-	player.movement_constraint = Callable(self,"constrain_player_position")
+	for member in participants():
+		member.movement_constraint = constrain_player_position
+		if member.global_position.distance_to(global_position) > player_limit_radius:
+			member.global_position = global_position + Vector2(54 if member != player else -54, 0)
 	_possess(statues[_rng.randi_range(0,11)])
 	for enemy in get_tree().get_nodes_in_group(&"enemies"):
 		_register_enemy(enemy)
@@ -354,8 +383,7 @@ func _exit_tree() -> void:
 		_grant_reward_directly()
 	for enemy in _enemy_boundaries.keys():
 		_release_enemy(enemy)
-	if is_instance_valid(player) and player.movement_constraint == Callable(self,"constrain_player_position"):
-		player.movement_constraint = Callable()
+	_release_party()
 
 func _possess(statue: DesertStatue) -> void:
 	if statue != _episode_host:
@@ -437,8 +465,7 @@ func _win() -> void:
 		_phase_two_bombardment.active = false
 		_phase_two_bombardment.queue_redraw()
 	# The barrier falls with the general: the way out of the arena opens.
-	if is_instance_valid(player) and player.movement_constraint == Callable(self,"constrain_player_position"):
-		player.movement_constraint = Callable()
+	_release_party()
 	_add_corpse_footprint()
 	# #694: the coins and token pop out when the death animation finishes, not
 	# on the kill frame. A scene-tree timer runs on game time, so it follows
@@ -637,17 +664,26 @@ func statue_sees_point(statue: DesertStatue, point: Vector2) -> bool:
 	var inward := (global_position-statue.global_position).normalized()
 	return inward.dot(offset.normalized()) >= cos(deg_to_rad(vision_angle_degrees)*0.5)
 
+func _watched_target() -> Player:
+	var watched: Array[Player] = []
+	for member in participants():
+		for statue in statues:
+			if statue_sees_point(statue,member.global_position):
+				watched.append(member)
+				break
+	if watched.is_empty():
+		return null
+	return watched[roundi(_next_volley_at / volley_interval) % watched.size()]
+
 func player_is_watched() -> bool:
-	for statue in statues:
-		if statue_sees_point(statue,player.global_position):
-			return true
-	return false
+	return _watched_target() != null
 
 func _plan_volley(starts_at: float) -> void:
 	var volley := SpearVolley.new()
 	volley.starts_at = starts_at
-	volley.aims_at_player = player_is_watched()
-	var player_target := to_local(player.global_position)
+	var target_player := _watched_target()
+	volley.aims_at_player = target_player != null
+	var player_target := to_local(target_player.global_position) if target_player else Vector2.ZERO
 	for shooter in statues:
 		if shooter.broken:
 			continue
@@ -747,6 +783,11 @@ func _next_spear_delay() -> float:
 	return maxf(remaining,0)
 
 func _enter_phase_two() -> void:
+	# A phase change during transfer still needs a physical hit receiver.
+	if not is_instance_valid(possessed) and is_instance_valid(star):
+		possessed = star.origin
+		possessed.rebuild()
+		possessed.possessed = true
 	state = State.PHASE_TWO
 	_phase_two_boss_position = Vector2(0, -arena_radius + 100.0)
 	_phase_two_attack_time = 0.0
@@ -830,7 +871,7 @@ func _plan_phase_two_step(delta: float) -> void:
 		return
 	if not _phase_two_locked:
 		_phase_two_origin = _phase_two_boss_position
-		_phase_two_aim = _constrain_boss_position(to_local(player.global_position))
+		_phase_two_aim = _constrain_boss_position(to_local(_closest_target().global_position))
 		_phase_two_direction = (_phase_two_aim-_phase_two_origin).normalized()
 		if _phase_two_direction.is_zero_approx():
 			_phase_two_direction = Vector2.DOWN
@@ -860,11 +901,11 @@ func _plan_phase_two_step(delta: float) -> void:
 	if not _phase_two_attack_done:
 		_phase_two_attack_done = true
 		_phase_two_dash_count = -1
-		_phase_two_dash_hit = false
+		_dash_hits.clear()
 		_phase_two_release_done = false
 		_phase_two_bash_start = _phase_two_origin
 		_phase_two_bash_direction = _phase_two_direction
-		_phase_two_bash_hit = false
+		_bash_hits.clear()
 	_phase_two_execute(move, attack_time, delta)
 	if attack_time >= release:
 		_phase_two_attack_time = -phase_two_attack_gap
@@ -894,7 +935,7 @@ func _general_spear(start: Vector2, direction: Vector2, damage: int, distance: f
 	return shot
 
 func _phase_two_execute(attack: int, t: float, _delta: float) -> void:
-	var target_offset := to_local(player.global_position)
+	var target_offset := to_local(_closest_target().global_position)
 	var attack_damage := maxi(roundi(phase_two_attack_damage*phase_two_damage_multiplier), 1)
 	match attack:
 		0: # 19 spears, one every ten degrees, leave the general in the locked, warned semicircle.
@@ -907,7 +948,7 @@ func _phase_two_execute(attack: int, t: float, _delta: float) -> void:
 			var beat := t-float(slot)*0.56
 			if slot > _phase_two_dash_count:
 				_phase_two_dash_count = slot
-				_phase_two_dash_hit = false
+				_dash_hits.clear()
 				_phase_two_bash_start = _phase_two_boss_position
 				if slot > 0:
 					_phase_two_aim = _constrain_boss_position(target_offset)
@@ -915,15 +956,17 @@ func _phase_two_execute(attack: int, t: float, _delta: float) -> void:
 			if beat >= 0.22 and beat < 0.46:
 				var destination := _phase_two_bash_start.move_toward(_phase_two_aim,81.6*clampf((beat-0.22)/0.24,0.0,1.0))
 				_phase_two_boss_position = _constrain_boss_position(destination)
-				if not _phase_two_dash_hit and possessed.position.distance_to(target_offset) < DASH_HIT_RADIUS:
-					player.apply_damage(attack_damage)
-					_phase_two_dash_hit = true
+				for member in participants():
+					if not _dash_hits.has(member) and possessed.global_position.distance_to(member.global_position) < DASH_HIT_RADIUS:
+						member.apply_damage(attack_damage)
+						_dash_hits[member] = true
 		2: # Visible broad slash uses the SAME sector as its warning.
 			if t >= MOVE_CUE[2] and not _phase_two_release_done:
 				_phase_two_release_done = true
-				var to_player := target_offset-_phase_two_origin
-				if to_player.length() < SWEEP_RADIUS and _phase_two_direction.dot(to_player.normalized()) > cos(SWEEP_HALF_ANGLE):
-					player.apply_damage(attack_damage)
+				for member in participants():
+					var to_player := to_local(member.global_position)-_phase_two_origin
+					if to_player.length() < SWEEP_RADIUS and _phase_two_direction.dot(to_player.normalized()) > cos(SWEEP_HALF_ANGLE):
+						member.apply_damage(attack_damage)
 		3: # Feet land at t=.4; no remote damage while still in the sky.
 			if t >= MOVE_CUE[3] and not _phase_two_release_done:
 				_phase_two_release_done = true
@@ -934,17 +977,19 @@ func _phase_two_execute(attack: int, t: float, _delta: float) -> void:
 				possessed.position = _phase_two_aim
 				possessed.reel_force_velocity = Vector2.ZERO
 				_show_phase_two_impact(possessed.position,SLAM_RADIUS,0.55)
-				if target_offset.distance_to(_phase_two_aim) < SLAM_RADIUS:
-					player.apply_damage(attack_damage+5)
+				for member in participants():
+					if to_local(member.global_position).distance_to(_phase_two_aim) < SLAM_RADIUS:
+						member.apply_damage(attack_damage+5)
 		4: # Shield-first lunge, aligned to the warned capsule.
 			var dash_progress := clampf(t/0.42,0.0,1.0)
 			var eased_progress := 1.0-pow(1.0-dash_progress,3.0)
 			_phase_two_boss_position = _constrain_boss_position(_phase_two_bash_start+_phase_two_bash_direction*175.0*eased_progress)
-			if t <= 0.42 and not _phase_two_bash_hit and possessed.position.distance_to(target_offset) < BASH_HIT_RADIUS:
-				_phase_two_bash_hit = true
-				_show_phase_two_impact(target_offset,68.0,0.32)
-				player.apply_damage(attack_damage)
-				player.launch(Vector2.DOWN,520.0,0.34)
+			for member in participants():
+				if t <= 0.42 and not _bash_hits.has(member) and possessed.global_position.distance_to(member.global_position) < BASH_HIT_RADIUS:
+					_bash_hits[member] = true
+					_show_phase_two_impact(to_local(member.global_position),68.0,0.32)
+					member.apply_damage(attack_damage)
+					member.launch(Vector2.DOWN,520.0,0.34)
 			if t > 0.42:
 				var retreat := clampf((t-0.42)/0.24,0.0,1.0)
 				_phase_two_boss_position = _constrain_boss_position(_phase_two_bash_start+_phase_two_bash_direction*175.0*(1.0-retreat))
@@ -1025,12 +1070,13 @@ func _spawn_general_projectile(local_start: Vector2, direction: Vector2, damage:
 	return shot
 
 func _on_spear_throw_hit(body: Node2D) -> void:
-	if body == player and is_instance_valid(player):
-		player.launch(Vector2.DOWN, 650.0, 0.46)
+	if body is Player and participants().has(body):
+		(body as Player).launch(Vector2.DOWN, 650.0, 0.46)
 
 func _on_bombardment_due() -> void:
-	if is_instance_valid(player) and not _phase_two_bombardment.is_safe(player.global_position, global_position):
-		player.apply_damage(maxi(roundi(phase_two_attack_damage*0.55*phase_two_damage_multiplier), 1))
+	for member in participants():
+		if not _phase_two_bombardment.is_safe(member.global_position, global_position):
+			member.apply_damage(maxi(roundi(phase_two_attack_damage*0.55*phase_two_damage_multiplier), 1))
 
 func _update_ui() -> void:
 	_bar.value = hp

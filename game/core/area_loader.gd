@@ -113,6 +113,8 @@ func _commit_forest_passage(passage: ForestPassage, origin: Node) -> void:
 	else:
 		_swap(target.instantiate())
 	player.global_position = (current_area as Node2D).to_global(arrival)
+	if is_instance_valid(player.companion):
+		player.companion.global_position = player.global_position + Vector2(48,0)
 
 func _swap(area: Node) -> void:
 	if current_area == area:
@@ -157,6 +159,10 @@ func _swap(area: Node) -> void:
 		p.global_position = (spawn as Node2D).global_position
 	if p:
 		p.terrain = current_area.get_node_or_null("Terrain") as TerrainMap
+		if is_instance_valid(p.companion):
+			p.companion.terrain = p.terrain
+			p.companion.global_position = p.global_position + Vector2(48,0)
+			p.companion.remote_station = &""
 	if world_map:
 		var sites := _dungeon_sites(current_area)
 		if not sites.is_empty():
@@ -348,6 +354,9 @@ func _enter_dungeon(dungeon_id: StringName, path: String) -> void:
 	var region := region_for(dungeon_id)
 	if region != null and player != null:
 		player.global_position = region.arrival
+		if is_instance_valid(player.companion):
+			player.companion.global_position = region.arrival
+			player.companion.remote_station = &""
 		activation.update_now()
 
 

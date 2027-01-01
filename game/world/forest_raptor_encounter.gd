@@ -8,6 +8,8 @@ const RaptorBehavior = preload("res://game/enemies/behaviors/enemy_behavior_rapt
 
 var _previous_position := Vector2.ZERO
 var _distance_walked := 0.0
+var _previous_guest := Vector2.ZERO
+var _guest_walked := 0.0
 
 @onready var _player := get_node_or_null("../../Player") as Player
 @onready var _terrain := $"../Terrain" as TerrainMap
@@ -24,7 +26,13 @@ func _physics_process(delta: float) -> void:
 	# Count movement at walking speed without counting the area swap as a step.
 	if distance <= _player.move_speed() * delta + 1.0:
 		_distance_walked += distance
-	if _distance_walked >= wander_distance:
+	if is_instance_valid(_player.companion):
+		var guest := _player.companion
+		var step := guest.global_position.distance_to(_previous_guest)
+		_previous_guest = guest.global_position
+		if step <= guest.move_speed() * delta + 1.0:
+			_guest_walked += step
+	if maxf(_guest_walked,_distance_walked) >= wander_distance:
 		set_physics_process(false)
 		_start.call_deferred()
 
@@ -37,7 +45,8 @@ func _start() -> void:
 	var player_path := NodePath("../" + String(area.get_path_to(_player)))
 	var entries: Array[SpawnEntry] = [boss_entry]
 	entries.append_array(pack_entries)
-	var origin := (area as Node2D).to_local(_player.global_position)
+	var target := _player.companion if _guest_walked > _distance_walked and is_instance_valid(_player.companion) else _player
+	var origin := (area as Node2D).to_local(target.global_position)
 	for i in entries.size():
 		var entry := entries[i].duplicate() as SpawnEntry
 		if origin.y < 0.0:
@@ -62,14 +71,14 @@ func _hide_fight() -> void:
 	_hud.hide()
 
 func _on_spell_hit(hit: HitEvent) -> void:
-	if hit.attacker != _player or _player.hp <= 0 or hit.spell == null or hit.hp_lost <= 0 or hit.killed:
+	if not hit.attacker is Player or (hit.attacker != _player and hit.attacker != _player.companion) or _player.hp <= 0 or hit.spell == null or hit.hp_lost <= 0 or hit.killed:
 		return
 	var enemy := hit.target as Enemy
 	if enemy == null or enemy.get_parent() != get_parent():
 		return
 	var behavior := enemy._behavior as RaptorBehavior
 	if behavior != null:
-		behavior.try_spell_counter(enemy, _player)
+		behavior.try_spell_counter(enemy, hit.attacker as Player)
 
 func _update_health(current: int, maximum: int) -> void:
 	_bar.max_value = maximum

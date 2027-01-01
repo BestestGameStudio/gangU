@@ -25,11 +25,13 @@ Pages serves the unthreaded Web build. The separate Worker forwards messages ove
 
 ## Current scope
 
-The host runs the existing overworld, including its normal save and progression. A second Player shares terrain and uses the existing movement, dash and casting code. The guest has starter slots 1–3 (Fire Ball, Mana Shot, Water Shot), manual aim and dash. Guest progression and inventory do not transfer. The guest's local run pauses while visiting and resumes on returning to the game.
+The host runs combat and owns the shared spell inventory, upgrade progress, tokens, relics and coins. Either wizard can collect rewards and spend shared resources. Each has a separate five-slot loadout, cooldowns, health and spirit. Use Tab to change slots or upgrade a spell. The guest's solo run pauses while visiting and resumes on disconnect. Nothing earned during the visit transfers to the guest's save.
 
-Guest controls travel up to 30 times per second. The host sends both wizards and up to 148 nearby enemies and projectiles about 15 times per second. Guest rendering interpolates snapshots over its own overworld artwork. Unavailable sprite sets use simple markers. Dynamic terrain changes, items, NPC interactions, special encounter effects and world events are not fully mirrored. Latency affects guest controls. Either death, a lost connection or leaving the overworld ends co-op.
+Either wizard can start the Sanctum fight. The barrier brings both inside. The guest sees the statues, Sand General, attack warnings and boss health. Entering the forest moves both players together. The guest can also use the overworld shop and spell directory.
 
-Use private rooms with trusted friends. The host controls game outcomes. The relay checks seats, packet direction, size, rate and structure. Waiting rooms expire after five minutes. A disconnected room cannot be resumed. The v1 route identifies the protocol. Deploy compatible builds together. Before a broader release, measure round-trip delay and bandwidth, add creation limits at the edge and test high-density fights and changing terrain.
+Guest controls travel up to 30 times per second. The host sends both wizards and up to 148 nearby actors about 15 times per second. The guest interpolates snapshots over local artwork. Dynamic terrain, some spell effects, NPC interactions and world events are still incomplete. Latency affects guest controls. Either death or a lost connection ends co-op.
+
+Use private rooms with trusted friends. The host controls game outcomes. The relay checks seats, packet direction, size, rate and structure. Waiting rooms expire after five minutes. A disconnected room cannot be resumed. Deploy the updated Worker before publishing the game. The new client uses v2. The Worker retains v1 for older clients in separate rooms. Before a broader release, measure round-trip delay and bandwidth, add creation limits at the edge and test high-density fights and changing terrain.
 
 ## Regression checks
 

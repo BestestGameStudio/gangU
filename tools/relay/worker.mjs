@@ -1,3 +1,4 @@
+import { validGame } from "./protocol.mjs"
 import { DurableObject } from "cloudflare:workers"
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -23,14 +24,16 @@ export default {
     const path = new URL(request.url).pathname
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("WebSocket required", {status: 426})
-    const host = path === "/v1/create"
-    if (!host && !/^\/v1\/join\/[A-Z2-9]{8}$/.test(path))
+    const version = path.split("/")[1]
+    const host = /^\/v[12]\/create$/.test(path)
+    if (!host && !/^\/v[12]\/join\/[A-Z2-9]{8}$/.test(path))
       return new Response("Invalid room", {status: 400})
     const code = host ? Array.from(crypto.getRandomValues(new Uint8Array(8)),
       byte => alphabet[byte % 32]).join("") : path.split("/").pop()
     const name = new URL(request.url).searchParams.get("name") || (host ? "Host" : "Guest")
     if (!/^[\p{L}\p{N} _-]{1,16}$/u.test(name)) return new Response("Invalid name", {status: 400})
-    return env.ROOMS.getByName(code).fetch("https://room/" + code + (host ? "/host" : "") +
+    const key = version === "v1" ? code : version + ":" + code
+    return env.ROOMS.getByName(key).fetch("https://room/" + version + "/" + code + (host ? "/host" : "") +
       "?name=" + encodeURIComponent(name), request)
   }
 }
@@ -41,8 +44,9 @@ export class Room extends DurableObject {
   hostName
 
   fetch(request) {
-    const [, code, role] = new URL(request.url).pathname.split("/")
+    const [, version, code, role] = new URL(request.url).pathname.split("/")
     const host = role === "host"
+    const validate = version === "v2" ? validGame : valid
     const [client, socket] = Object.values(new WebSocketPair())
     socket.accept()
     const response = new Response(null, {status: 101, webSocket: client})
@@ -69,12 +73,12 @@ export class Room extends DurableObject {
       if (!this.peers.has(socket)) return
       const now = Date.now()
       if (now - start >= 1000) { count = 0; start = now }
-      if (++count > 80 || typeof data !== "string" || data.length > (host ? 32000 : 256))
+      if (++count > 80 || typeof data !== "string" || data.length > (host ? 48000 : 1024))
         return this.end()
       this.peers.set(socket, now)
       try {
         if (data === "ping") return socket.send('"pong"')
-        if (this.peers.size !== 2 || !valid(JSON.parse(data), host)) return this.end()
+        if (this.peers.size !== 2 || !validate(JSON.parse(data), host)) return this.end()
         for (const peer of this.peers.keys()) if (peer !== socket) peer.send(data)
       } catch { this.end() }
     })
